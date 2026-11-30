@@ -3053,11 +3053,11 @@
   },
   {
    "kind": "spot",
-   "map": "gn4_06",
+   "map": "gn4_07",
    "item": 34,
    "flag": 7226,
    "label": null,
-   "where": "5-4: gn4_06/07, behind the drawing (opens gn4_02's lock)",
+   "where": "5-4: gn4_07, behind the drawing Fleep reveals (opens gn4_02's lock)",
    "pos": null,
    "patches": [
     {
@@ -3065,7 +3065,7 @@
      "original": 34
     }
    ],
-   "name": "5-4 Floro Caverns - Cave Key (gn4_06)",
+   "name": "5-4 Floro Caverns - Cave Key (gn4_07)",
    "id": 1397771672,
    "category": "key_item"
   },

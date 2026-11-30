@@ -89,7 +89,7 @@ LATE_SPOTS = [
     (0x1c12e8, "7-4: the Red Orb, an4_07 (one of the three for an4_03's rainbow)"),
     # Every other key (user, 2026-11-07: all keys are checks; not the Pit Keys, the Old Key or the Random
     # House Key yet). Each spawns from a box, a block or a one-time scene that moves the story on once it's
-    # collected (or, for he4_05, he4_07, sp2_01, gn4_06, gn4_10 and ls2_12, from the room's own setup until
+    # collected (or, for he4_05, he4_07, sp2_01, gn4_07, gn4_10 and ls2_12, from the room's own setup until
     # its pickup script moves the story on), so a collected spot doesn't need to spawn again
     (0xf9c44, "1-4: he4_04's box (the first of three Ruins Keys; he4_03's lock)"),
     (0xfa3a0, "1-4: he4_05 (the second Ruins Key; he4_05's lock)"),
@@ -102,7 +102,7 @@ LATE_SPOTS = [
     (0x15688c, "4-4: sp4_07's box (opens sp4_07's lock to sp4_16)"),
     (0x157794, "4-4: sp4_12's box (opens sp4_11's lock to sp4_13)"),
     (0x16d460, "5-3: from the NPC in gn3_01 (opens gn3_03's lock)"),
-    (0x1769cc, "5-4: gn4_06/07, behind the drawing (opens gn4_02's lock)"),
+    (0x1769cc, "5-4: gn4_07, behind the drawing Fleep reveals (opens gn4_02's lock)"),
     (0x177130, "5-4: gn4_10 (opens gn4_10's card door to gn4_11)"),
     (0x1ce2f4, "8-1: ls1_07's box (ls1_05's lock)"),
     (0x1d6064, "8-2: ls2_02's box (ls2_02's lock)"),
@@ -353,13 +353,16 @@ def main():
         locations.append({"kind": "gift", "map": map_name, "item": item, "flag": AP_GSWF_GIFT_BASE + i,
                           "label": label, "patches": [], "where": how, "pos": None})
 
+    # Spots whose script the scan lists under several maps, by the one map that runs it: gn4_07's init
+    # sets up the drawing (user, 2026-11-26: the key is in gn4_07, not gn4_06)
+    SPOT_MAP = {0x1769cc: "gn4_07"}
     # Spots the mod gives flags to, last so every earlier location keeps its id
     for n, (at, how) in enumerate(UNFLAGGED_SPOTS):
         assert word(rel, at) & 0xFFFF == OP_USER_FUNC
         item = word(rel, at + 4 * (2 + ARGS["item"]["item"]))
         assert word(rel, at + 4 * (2 + ARGS["item"]["flag"])) == 0, hex(at)
         loc = next(x for x in scan if x.get("at") == hex(at))
-        locations.append({"kind": "spot", "map": loc["maps"][0], "item": item, "flag": AP_GSWF_LOC_BASE + n,
+        locations.append({"kind": "spot", "map": SPOT_MAP.get(at, loc["maps"][0]), "item": item, "flag": AP_GSWF_LOC_BASE + n,
                           "label": None, "where": how, "pos": None,
                           "patches": [{"offset": at + 4 * (2 + ARGS["item"]["item"]), "original": item}]})
 
@@ -382,7 +385,7 @@ def main():
         item = word(rel, at + 4 * (2 + ARGS["item"]["item"]))
         assert word(rel, at + 4 * (2 + ARGS["item"]["flag"])) == 0, hex(at)
         loc = next(x for x in scan if x.get("at") == hex(at))
-        locations.append({"kind": "spot", "map": loc["maps"][0], "item": item, "flag": AP_GSWF_LOC_BASE + n,
+        locations.append({"kind": "spot", "map": SPOT_MAP.get(at, loc["maps"][0]), "item": item, "flag": AP_GSWF_LOC_BASE + n,
                           "label": None, "where": how, "pos": None,
                           "patches": [{"offset": at + 4 * (2 + ARGS["item"]["item"]), "original": item}]})
 

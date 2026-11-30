@@ -152,6 +152,35 @@ static const struct
     {TEST, 0x1132dc, 15, 0},
 };
 
+/*
+    Checks whose script only has to know whether the check is collected, so they need no stage word
+    (GW 16-31 are all taken above): IF_SMALL(story value, before) -> IF_EQUAL(the check's flag, 0),
+    and the pickup's SET(story value, before) -> ap_story_raise(before).
+*/
+static const struct
+{
+    u32 testOffset;   // the IF_SMALL (relF script section offset)
+    u32 raiseOffset;  // the pickup's SET
+    s32 before;
+    s32 chapter;
+    s32 flag;
+    const char * what;
+} sFlagChecks[] = {
+    // 5-4 gn4_07: Fleep's skull (graffiti "rakugaki_01") is only set up below 207, and the key's
+    // pickup sets 207 (0x176ad4, 0x176920). With Cave Key 34 from elsewhere, gn4_02's lock (208)
+    // and the rest of 5-4 can come first (user, 2026-11-26)
+    {0xc77d4, 0xc7620, 207, 5, AP_GSWF_LOC_BASE + 26, "5-4 Cave Key (gn4_07, Fleep's skull)"},
+};
+
+/*
+    7-4 an4_06: once Chapter 7 reaches 354, the init's IF_LARGE_EQUAL(story, 354) (0x1c0f70) puts the
+    post-game knock on the door instead of the angel's quiz that gives the Yellow Orb. With the orbs
+    shuffled, the chapter can end first (user, 2026-11-27), so the test reads AP_GSWF_YELLOW_ORB_POSTGAME,
+    set on each map change from the chapter's value and the orb check's flag.
+*/
+#define YELLOW_ORB_TEST 0x111c70
+#define YELLOW_ORB_FLAG (AP_GSWF_LOC_BASE + 13)
+
 // ap_story_raise(value): the story value moves to value, unless it's already past it.
 static EVT_DEFINE_USER_FUNC(ap_story_raise)
 {
@@ -192,6 +221,10 @@ static EVT_DEFINE_USER_FUNC(ap_check_step)
 
 void onMapChange()
 {
+    if (story_progress::getChapterValue(7) >= 354 && spm::swdrv::swGet(YELLOW_ORB_FLAG))
+        spm::swdrv::swSet(AP_GSWF_YELLOW_ORB_POSTGAME);
+    else
+        spm::swdrv::swClear(AP_GSWF_YELLOW_ORB_POSTGAME);
     for (u32 i = 0; i < CHECK_COUNT; i++)
     {
         auto & check = sChecks[i];
@@ -240,7 +273,37 @@ void init()
             game_mode::set<s32>(&at[2], patch.check * STEP_PACK + patch.value);
         }
     }
-    wii::os::OSReport("[spmap] check stages: %d checks follow their own stage\n", static_cast<s32>(CHECK_COUNT));
+    for (auto & check : sFlagChecks)
+    {
+        EvtScriptCode * test = relfScript(check.testOffset);
+        const s32 expectedTest[] = {EVT_CMD(2, OP_IF_SMALL), GSW_VAR(0), check.before};
+        if (matches(test, expectedTest, 3, check.what))
+        {
+            game_mode::set<s32>(&test[0], EVT_CMD(2, OP_IF_EQUAL));
+            game_mode::set<s32>(&test[1], GSWF_VAR(check.flag));
+            game_mode::set<s32>(&test[2], 0);
+        }
+        EvtScriptCode * raise = relfScript(check.raiseOffset);
+        const s32 expectedRaise[] = {EVT_CMD(2, OP_SET), GSW_VAR(0), check.before};
+        if (matches(raise, expectedRaise, 3, check.what))
+        {
+            game_mode::set<s32>(&raise[0], EVT_CMD(2, OP_USER_FUNC));
+            game_mode::set<s32>(&raise[1], reinterpret_cast<s32>(ap_story_raise));
+        }
+    }
+    {
+        EvtScriptCode * test = relfScript(YELLOW_ORB_TEST);
+        const s32 expected[] = {EVT_CMD(2, OP_IF_LARGE_EQUAL), GSW_VAR(0), 354};
+        if (matches(test, expected, 3, "7-4 Yellow Orb (an4_06, post-game door)"))
+        {
+            game_mode::set<s32>(&test[0], EVT_CMD(2, OP_IF_NOT_EQUAL));
+            game_mode::set<s32>(&test[1], GSWF_VAR(AP_GSWF_YELLOW_ORB_POSTGAME));
+            game_mode::set<s32>(&test[2], 0);
+        }
+    }
+    wii::os::OSReport("[spmap] check stages: %d checks follow their own stage, %d their own flag\n",
+                      static_cast<s32>(CHECK_COUNT),
+                      static_cast<s32>(sizeof(sFlagChecks) / sizeof(sFlagChecks[0])));
 }
 
 }

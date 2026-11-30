@@ -9,6 +9,8 @@
 
 namespace mod::key_groups {
 
+#define CASTLE_BLECK_KEY 46
+
 using namespace mod::script_patching;
 
 // Each grouped key and the key it becomes
@@ -54,8 +56,31 @@ static const struct
     {{0xf6ef4, 0xf6a28, 0xf6a38, 0xf6a6c}, 38, "7-2 lock (an2_06)"},
 };
 
+/*
+    Locks that take their key twice: the lock itself takes it, then its after-open script calls
+    evt_pouch_remove_item for another. Vanilla never notices, as Mario only ever carries one Castle
+    Bleck Key; with several, each of these locks used up two (user, 2026-11-27: four keys opened two
+    doors). 8-3's and 8-4's after-open scripts have no such call. relF script section offsets
+    (relF.rel file 0x1cbd18, 0x1d6150, 0x1da6f0).
+*/
+static const struct
+{
+    u32 offset;
+    const char * what;
+} sDoubleTakes[] = {
+    {0x11ca18, "8-1 lock's second key (ls1_05)"},
+    {0x126e50, "8-2 lock's second key (ls2_02)"},
+    {0x12b3f0, "8-2 lock's second key (ls2_09)"},
+};
+
 void init()
 {
+    for (auto & take : sDoubleTakes)
+    {
+        const s32 key[] = {CASTLE_BLECK_KEY};
+        if (matches(relfScript(take.offset) + 2, key, 1, take.what))
+            skipCall(relfScript(take.offset), 1, CALL_REMOVE_ITEM, take.what);
+    }
     for (auto & lock : sLocks)
     {
         bool all = true;

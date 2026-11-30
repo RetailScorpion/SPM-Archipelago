@@ -282,7 +282,7 @@ LOCATIONS = [
     ('4-4 The Whoa Zone - Dimension Key (sp4_07)', 'spot', 'key_item', 28, 7223, [(1403032, 28)]),
     ('4-4 The Whoa Zone - Dimension Key (sp4_12)', 'spot', 'key_item', 29, 7224, [(1406880, 29)]),
     ('5-3 Floro Caverns - Cave Key (gn3_01)', 'spot', 'key_item', 33, 7225, [(1496172, 33)]),
-    ('5-4 Floro Caverns - Cave Key (gn4_06)', 'spot', 'key_item', 34, 7226, [(1534424, 34)]),
+    ('5-4 Floro Caverns - Cave Key (gn4_07)', 'spot', 'key_item', 34, 7226, [(1534424, 34)]),
     ('5-4 Floro Caverns - Card Key (gn4_10)', 'spot', 'key_item', 35, 7227, [(1536316, 35)]),
     ('8-1 Castle Bleck Entry - Castle Bleck Key (ls1_07)', 'spot', 'key_item', 46, 7228, [(1893120, 46)]),
     ('8-2 Castle Bleck Foyer - Castle Bleck Key (ls2_02)', 'spot', 'key_item', 46, 7229, [(1925232, 46)]),

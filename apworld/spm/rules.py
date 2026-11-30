@@ -91,7 +91,7 @@ BEATS_BOWSER_7_2 = [["Carrie"], ["Boomer"], ["Cudge"]]
 # 99, so one Progressive Wallet. The Ancient Clue (unshuffled) costs more than 99, and Fleep joins takes it
 # (user, 2026-11-16)
 NEEDS_100_COIN_WALLET = ("4-2 Planet Blobule - Fleep joins (sp2_01)",)
-KNOCKS_FRUIT = [["Thudley"], ["Cudge"]]  # knocks fruit off the trees (7-3's apples)
+KNOCKS_FRUIT = [["Thudley"], ["Cudge"], ["Boomer"]]  # knocks fruit off the trees (7-3's apples)
 BREAKS_BLOCKS = [["Cudge"], ["Thudley"], ["Boomer"]]                       # breaks a wall of blocks
 BLOCKS_AND_SLIM_OR_DOTTIE = [b + [p] for b in BREAKS_BLOCKS for p in ("Slim", "Dottie")]  # 4-2 (sp2_04, sp2_08)
 CROSSES_1_2_GAP = [["Thoreau"], ["Peach"]]  # Watchitt's bridge (Thoreau gets it built) or Peach's float
@@ -183,8 +183,9 @@ ROOM_NEEDS = [
     (("an2_05", "an2_06", "an2_07", "an2_08", "an2_09", "an2_10", "an3_", "an4_"), underwhere_keys(1)),
     # 7-2: an2_06's lock2, on the door to an2_08: 7-2's Star Block (an2_09), and so 7-3 and 7-4
     (("an2_08", "an2_09", "an3_", "an4_"), underwhere_keys(2)),
-    # 7-4: can't be reached without Peach and Luigi (user, 2026-11-13; maybe Bowser too, unchecked)
-    (("an4_",), [["Peach", "Luigi"]]),
+    # 7-4: can't be reached without Peach and Luigi (user, 2026-11-13), and every check needs Bowser
+    # (user, 2026-11-27)
+    (("an4_",), [["Peach", "Luigi", "Bowser"]]),
     # 7-4: an4_01's lock, on the door to an4_02: everything past sector 1 and sector 2 (an4_04)
     (("an4_02", "an4_03", "an4_05", "an4_06", "an4_07", "an4_08", "an4_09", "an4_10", "an4_12"),
      underwhere_keys(3)),
@@ -206,6 +207,8 @@ ROOM_NEEDS = [
      [["Door Key (17)"]]),
     # 2-2: mi2_03's lock, to mi2_08
     (("mi2_08",), [["House Key"]]),
+    # 3-4: everything needs Thudley (user, 2026-11-21)
+    (("ta4_",), [["Thudley"]]),
     # 3-4: ta4_01's lock, to ta4_03: everything past the first two rooms
     (("ta4_03", "ta4_04", "ta4_05", "ta4_06", "ta4_07", "ta4_08", "ta4_09", "ta4_10", "ta4_11", "ta4_12", "ta4_13",
       "ta4_14", "ta4_15"), [[(FORT_KEYS, 1)]]),
@@ -258,9 +261,11 @@ LOCATION_NEEDS = {
     "5-3 Floro Caverns - Spania Card (gn3_08)": FLIPS_TO_3D,
     "5-3 Floro Caverns - Cave Key (gn3_01)": FLIPS_TO_3D,
     # 5-4: these need Mario's flip (user, 2026-11-12, starting as Peach)
-    "5-4 Floro Caverns - Cave Key (gn4_06)": FLIPS_TO_3D,
+    "5-4 Floro Caverns - Cave Key (gn4_07)": FLIPS_TO_3D,
     "5-4 Floro Caverns - POW Block (gn4_09)": FLIPS_TO_3D,
-    "5-4 Floro Caverns - Pure Heart 6 (gn4_16)": FLIPS_TO_3D,
+    # ...and the Floro Sprout, found past gn4_10's card door (user, 2026-11-27). It isn't shuffled yet;
+    # once it is, this needs the Floro Sprout instead of the Card Key, and the sprout's spot needs the Card Key
+    "5-4 Floro Caverns - Pure Heart 6 (gn4_16)": [[MARIO_ITEM, "Card Key"]],
     # 5-4: Dottie's room (gn4_03) is reached from gn4_02 through its small door (Dottie) or its locked
     # door (Cave Key 34) (user, 2026-11-12)
     "5-4 Floro Caverns - Dottie joins (gn4_03)": [["Dottie"], [(CAVE_KEYS, 2)]],
@@ -287,6 +292,8 @@ LOCATION_NEEDS = {
     # Flipside's lower level, by Peach: its chest needs Mario's flip (user, 2026-11-08; her join doesn't)
     # and a block breaker: Boomer, Thudley or Cudge (user, 2026-11-13; was Boomer alone)
     "Flipside/Flopside - Cooking Disk 2 (mac_01)": [[MARIO_ITEM] + items for items in BREAKS_BLOCKS],
+    # Flopside: the Piccolo Card (mac_17) needs Mario with Luigi or Cudge (user, 2026-11-25)
+    "Flipside/Flopside - Piccolo Card (mac_17)": [[MARIO_ITEM, "Luigi"], [MARIO_ITEM, "Cudge"]],
     # Flipside's InterChet Card (mac_07) needs Flopside reached, Mario's flip and Cudge (user, 2026-11-12;
     # the flip from mac_07's room rule)
     "Flipside/Flopside - The InterChet Card (mac_07)": [FLOPSIDE_PIXLS + [MARIO_ITEM, "Cudge"]],
@@ -295,6 +302,11 @@ LOCATION_NEEDS = {
     "3-1 The Bitlands - Bowser joins (ta1_04)": [["Boomer"]],
     # 3-4: Thudley presses the switch that opens Carrie's cage
     "3-4 Fort Francis - Carrie joins (ta4_12)": [["Thudley"]],
+    # 3-4: the Fort Keys in ta4_02 and ta4_10 need Luigi or Thoreau (user, 2026-11-29)
+    "3-4 Fort Francis - Fort Key (ta4_02)": [["Luigi"], ["Thoreau"]],
+    "3-4 Fort Francis - Fort Key (ta4_10)": [["Luigi"], ["Thoreau"]],
+    # 3-4: the Fort Key in ta4_11 needs Carrie (user, 2026-11-29)
+    "3-4 Fort Francis - Fort Key (ta4_11)": [["Carrie"]],
     # 4-2: the outhouse takes the Ancient Clue (sp2_08, unshuffled), which is past the wall of blocks
     # and needs Slim or Dottie as well (user, 2026-11-16); Space Food (sp2_04) needs the same (user, 2026-11-16)
     "4-2 Planet Blobule - Fleep joins (sp2_01)": BLOCKS_AND_SLIM_OR_DOTTIE,
@@ -318,7 +330,7 @@ LOCATION_NEEDS = {
     # Barry: user, 2026-11-13); the D-Men give their Door Key after it
     "7-2 Underwhere Road - Bowser rejoins (an2_04)": BEATS_BOWSER_7_2,
     "7-2 Underwhere Road - Door Key (an2_03)": BEATS_BOWSER_7_2,
-    # 7-3: Peach rejoins once the fruit is knocked off the trees: Thudley or Cudge (user, 2026-11-05)
+    # 7-3: Peach rejoins once the fruit is knocked off the trees: Thudley, Cudge (user, 2026-11-05) or Boomer (user, 2026-11-26)
     "7-3 Overthere Stair - Peach rejoins (an3_06)": KNOCKS_FRUIT,
     # The Flipside Pit's floor 100: the Wracktail fight before Dashell needs Thoreau
     "Pit of 100 Trials - Dashell joins (dan_30)": [["Thoreau"]],
@@ -342,9 +354,9 @@ def above_big_cloud(location_name: str) -> bool:
 # Locations that open only once another location's part of the story is done: they need that location
 # reachable (its own requirements, whatever they turn out to be)
 LOCATION_AFTER = {
-    # Barry (3-1) only appears once Chapter 4 is beaten (user, 2026-11-05): 4-4's Pure Heart spot is
-    # Chapter 4's ending
-    "3-1 The Bitlands - Barry joins (ta1_01)": "4-4 The Whoa Zone - Pure Heart 5 (sp4_14)",
+    # Barry (3-1) only appears once Chapter 3 is beaten (user, 2026-11-29; it was Chapter 4 from a
+    # 2026-11-05 note): 3-4's Pure Heart spot is Chapter 3's ending
+    "3-1 The Bitlands - Barry joins (ta1_01)": "3-4 Fort Francis - Pure Heart 4 (ta4_13)",
     # Piccolo's house (Flopside) needs the Old House Key (user, 2026-11-13). The Piccolo chain isn't
     # shuffled (piccolo_chain is only planned), and in vanilla the key needs Chapter 1 beatable: 1-4's
     # Pure Heart spot is Chapter 1's ending. If the key ever becomes an item, this becomes a need for it

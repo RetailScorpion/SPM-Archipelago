@@ -17,6 +17,7 @@ static const void * const sSkippableCalls[] = {
     reinterpret_cast<const void *>(spm::evt_snd::evt_snd_sfxon_3d),
     reinterpret_cast<const void *>(spm::evt_map::evt_map_playanim),
     reinterpret_cast<const void *>(spm::evt_pouch::evt_pouch_add_item),
+    reinterpret_cast<const void *>(spm::evt_pouch::evt_pouch_remove_item),
 };
 
 // A script function that does nothing and finishes at once (2 = "done" to the script engine).

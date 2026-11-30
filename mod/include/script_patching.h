@@ -69,6 +69,7 @@ enum SkippableCall
     CALL_SOUND_3D,             // evt_snd_sfxon_3d: play a sound effect at a spot
     CALL_MAP_ANIMATION,        // evt_map_playanim: play a map animation
     CALL_ADD_ITEM,             // evt_pouch_add_item: give Mario an item
+    CALL_REMOVE_ITEM,          // evt_pouch_remove_item: take an item from Mario
 };
 
 /*

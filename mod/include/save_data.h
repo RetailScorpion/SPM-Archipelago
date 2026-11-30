@@ -114,6 +114,9 @@ namespace mod::save_data {
 #define AP_GSWF_CRAG_LOCK (AP_GSWF_BASE + 1022)
 // 7-1's lock to Luigi's rooms (an1_03, Door Key 49) is open (npc_story_fixes)
 #define AP_GSWF_LUIGI_LOCK (AP_GSWF_BASE + 1023)
+// 7-4 an4_06: Chapter 7 is past 354 and the Yellow Orb's check is collected (check_stages sets it on
+// every map change; the room's post-game door script waits for it)
+#define AP_GSWF_YELLOW_ORB_POSTGAME (AP_GSWF_BASE + 958)
 // Item spots that have no save flag of their own get one from here, in spot_flags' order
 #define AP_GSWF_LOC_BASE (AP_GSWF_BASE + 32)
 // Tattle checks: one flag per kind of enemy, in location_flags.h TATTLE_CARDS' order (tattle_checks.h)

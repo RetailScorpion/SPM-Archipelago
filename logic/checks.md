@@ -86,7 +86,7 @@ If you find a check that needs something not listed here, please report it.
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Barry joins (ta1_01) | Barry | (Mario or Luigi or Peach); after 4-4 The Whoa Zone - Pure Heart 5 (sp4_14) |
+| Barry joins (ta1_01) | Barry | (Mario or Luigi or Peach); after 3-4 Fort Francis - Pure Heart 4 (ta4_13) |
 | Piranha Plant Card (ta1_01) | Piranha Plant | Mario or Luigi or Peach |
 | Ice Storm (ta1_01) | Ice Storm | Mario or Luigi or Peach |
 | Catch Card SP (ta1_02) | Catch Card SP | (Mario or Luigi or Peach); Peach |
@@ -106,11 +106,11 @@ If you find a check that needs something not listed here, please report it.
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Carrie joins (ta4_12) | Carrie | 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); Thudley; the previous section beaten (ta3_04) |
-| Fort Key (ta4_10) | Fort Key | 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); the previous section beaten (ta3_04) |
-| Fort Key (ta4_11) | Fort Key | 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); the previous section beaten (ta3_04) |
-| Pure Heart 4 (ta4_13) | 1004 | 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); 3 of Fort Key (19)/Fort Key (20)/Fort Key (21); the previous section beaten (ta3_04) |
-| Fort Key (ta4_02) | Fort Key | the previous section beaten (ta3_04) |
+| Carrie joins (ta4_12) | Carrie | Thudley; 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); Thudley; the previous section beaten (ta3_04) |
+| Fort Key (ta4_10) | Fort Key | Thudley; 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); (Luigi or Thoreau); the previous section beaten (ta3_04) |
+| Fort Key (ta4_11) | Fort Key | Thudley; 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); Carrie; the previous section beaten (ta3_04) |
+| Pure Heart 4 (ta4_13) | 1004 | Thudley; 1 of Fort Key (19)/Fort Key (20)/Fort Key (21); 3 of Fort Key (19)/Fort Key (20)/Fort Key (21); the previous section beaten (ta3_04) |
+| Fort Key (ta4_02) | Fort Key | Thudley; (Luigi or Thoreau); the previous section beaten (ta3_04) |
 
 ## 4-1 Outer Space
 
@@ -181,8 +181,8 @@ If you find a check that needs something not listed here, please report it.
 | Dottie joins (gn4_03) | Dottie | (Peach or Luigi); Cudge; (Dottie or 2 of Cave Key (33)/Cave Key (34)); the previous section beaten (gn3_09) |
 | POW Block (gn4_09) | POW Block | (Peach or Luigi); Cudge; Mario; the previous section beaten (gn3_09) |
 | Floro Cragnien Card (gn4_12) | Floro Cragnien | (Peach or Luigi); Cudge; Card Key; the previous section beaten (gn3_09) |
-| Pure Heart 6 (gn4_16) | 1006 | (Peach or Luigi); Cudge; Mario; the previous section beaten (gn3_09) |
-| Cave Key (gn4_06) | Cave Key | (Peach or Luigi); Cudge; Mario; the previous section beaten (gn3_09) |
+| Pure Heart 6 (gn4_16) | 1006 | (Peach or Luigi); Cudge; Mario + Card Key; the previous section beaten (gn3_09) |
+| Cave Key (gn4_07) | Cave Key | (Peach or Luigi); Cudge; Mario; the previous section beaten (gn3_09) |
 | Card Key (gn4_10) | Card Key | (Peach or Luigi); Cudge; Dottie; the previous section beaten (gn3_09) |
 
 ## 6-1 Sammer's Kingdom
@@ -235,23 +235,23 @@ If you find a check that needs something not listed here, please report it.
 | Long-Last Shake (an3_14) | Long-Last Shake | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an2_09) |
 | Gold Bar (an3_15) | Gold Bar | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an2_09) |
 | Life Shroom (an3_15) | Life Shroom | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an2_09) |
-| Peach rejoins (an3_06) | Ultra Shroom Shake | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); (Thudley or Cudge); the previous section beaten (an2_09) |
+| Peach rejoins (an3_06) | Ultra Shroom Shake | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); (Thudley or Cudge or Boomer); the previous section beaten (an2_09) |
 
 ## 7-4 The Overthere
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Shooting Star (an4_05) | Shooting Star | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
-| Ultra Shroom Shake (an4_09) | Ultra Shroom Shake | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Blue Orb + Yellow Orb + Red Orb; the previous section beaten (an3_04) |
-| Spiky Skellobit Card (an4_09) | Spiky Skellobit | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Blue Orb + Yellow Orb + Red Orb; the previous section beaten (an3_04) |
-| Skellobit Card (an4_12) | Skellobit | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
-| Skellobomber Card (an4_12) | Skellobomber | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
-| Pure Heart 8 (an4_10) | 1008 | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Blue Orb + Yellow Orb + Red Orb; the previous section beaten (an3_04) |
-| Door Key (an4_03) | Door Key | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
-| Door Key (an4_04) | Door Key | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; the previous section beaten (an3_04) |
-| Blue Orb (an4_04) | Blue Orb | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; the previous section beaten (an3_04) |
-| Yellow Orb (an4_06) | Yellow Orb | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
-| Red Orb (an4_07) | Red Orb | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
+| Shooting Star (an4_05) | Shooting Star | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
+| Ultra Shroom Shake (an4_09) | Ultra Shroom Shake | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Blue Orb + Yellow Orb + Red Orb; the previous section beaten (an3_04) |
+| Spiky Skellobit Card (an4_09) | Spiky Skellobit | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Blue Orb + Yellow Orb + Red Orb; the previous section beaten (an3_04) |
+| Skellobit Card (an4_12) | Skellobit | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
+| Skellobomber Card (an4_12) | Skellobomber | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
+| Pure Heart 8 (an4_10) | 1008 | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Blue Orb + Yellow Orb + Red Orb; the previous section beaten (an3_04) |
+| Door Key (an4_03) | Door Key | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
+| Door Key (an4_04) | Door Key | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; the previous section beaten (an3_04) |
+| Blue Orb (an4_04) | Blue Orb | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; the previous section beaten (an3_04) |
+| Yellow Orb (an4_06) | Yellow Orb | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
+| Red Orb (an4_07) | Red Orb | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 3 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); Peach + Luigi + Bowser; 4 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); 5 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an3_04) |
 
 ## 8-1 Castle Bleck Entry
 
@@ -314,7 +314,7 @@ If you find a check that needs something not listed here, please report it.
 | Cooking Disk 3 (mac_11) | Cooking Disk 3 | - |
 | Golden Card (mac_14) | Golden Card | - |
 | Cooking Disk 5 (mac_14) | Cooking Disk 5 | - |
-| Piccolo Card (mac_17) | Piccolo | - |
+| Piccolo Card (mac_17) | Piccolo | Mario + Luigi or Mario + Cudge |
 | Barry Card (mac_18) | Barry | - |
 | Cooking Disk 4 (mac_19) | Cooking Disk 4 | - |
 | Peach joins (mac_01) | Peach | - |
