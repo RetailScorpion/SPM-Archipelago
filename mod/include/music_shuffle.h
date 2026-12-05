@@ -11,6 +11,8 @@
       - Music shuffle: looping songs (maps, battles, story scenes) trade places with each other
       - Shuffle fanfares: tracks that play once (item get, level up, chapter starts...) trade places
         with each other, and a replacement plays to the end before the game moves on
+      - Custom songs (tools/song_converter.py, on the disc as sound/custom/NN.brstm) join the looping
+        songs' pool; they play through the sound archive's unused BGM_DUMMY (music_shuffle.cpp)
 */
 
 namespace mod::music_shuffle {

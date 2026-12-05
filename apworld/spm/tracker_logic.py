@@ -137,6 +137,45 @@ class _State:
 
 def reachable(received_ids, slot_data) -> list:
     """Archipelago ids of the locations the received items reach (the seed's own rules)."""
+    return evaluate(received_ids, slot_data)["reachable"]
+
+
+def _lines(rules_, state, out, seen):
+    """Each rule's description and whether it's met, the parts of grouped rules one by one, no repeats."""
+    for rule in rules_:
+        if getattr(rule, "parts", None):
+            _lines(rule.parts, state, out, seen)
+            continue
+        text = getattr(rule, "text", None)
+        if text == "":  # met from the start: not worth a line
+            continue
+        text = text or "(a rule without a description)"
+        if text in seen:
+            continue
+        seen.add(text)
+        out.append([text, bool(rule(state))])
+
+
+def _tattle_lines(rule, state) -> list:
+    """A tattle check: Tatl, then one of the enemy's rooms: the first one reachable, or each room's unmet needs."""
+    out = [[rules.TATL_ITEM, state.has(rules.TATL_ITEM, 1)]]
+    rooms = rule.tattle_rooms
+    for room, needs in rooms:
+        if all(need(state) for need in needs):
+            return out + [[f"One of the enemy's rooms: {room}", True]]
+    for k, (room, needs) in enumerate(rooms[:4]):
+        missing = []
+        _lines(needs, state, missing, set())
+        missing = [text for text, met in missing if not met]
+        out.append([f"{'Or in' if k else 'In'} {room}: " + "; ".join(missing), False])
+    if len(rooms) > 4:
+        out.append([f"(and {len(rooms) - 4} more rooms)", False])
+    return out
+
+
+def evaluate(received_ids, slot_data) -> dict:
+    """{"reachable": [ids of the locations the received items reach], "needs": {id: [[text, met], ...]}}: each
+    location's requirements in words (rules.labelled), whether each is met with the items received."""
     world = _World(slot_data or {})
     # rules.py's own helpers swapped while it runs: the endgame requirements come worked out in the slot data,
     # and add_rule collects onto the stand-in spots (Archipelago's, when it's there, wants its real locations)
@@ -153,4 +192,14 @@ def reachable(received_ids, slot_data) -> list:
         if name:
             counts[name] = counts.get(name, 0) + 1
     state = _State(world, counts)
-    return [location_id(i) for i, location in enumerate(LOCATION_LIST) if state.can_reach(location.name)]
+    needs = {}
+    for i, location in enumerate(LOCATION_LIST):
+        spot_rules = world.spots[location.name].rules
+        if len(spot_rules) == 1 and hasattr(spot_rules[0], "tattle_rooms"):
+            needs[location_id(i)] = _tattle_lines(spot_rules[0], state)
+        else:
+            lines = []
+            _lines(spot_rules, state, lines, set())
+            needs[location_id(i)] = lines
+    return {"reachable": [location_id(i) for i, location in enumerate(LOCATION_LIST) if state.can_reach(location.name)],
+            "needs": needs}

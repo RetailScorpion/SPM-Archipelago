@@ -273,6 +273,87 @@ static void skipCragArrival(spm::seqdrv::SeqWork * wp)
     wp->p1 = CRAG_DOOR;
 }
 
+/*
+    The scenes at the start of each section (user, 2026-12-03: skip "the talky junk that happens before
+    you can control your character", but keep the chapter title cards). A section's first map starts
+    the shared storybook intro (main.dol 0x803cc788) while the story value is below that section's
+    value, and hands it the section's own scene to play after it (Tippi's welcome in 1-1, Francis in
+    3-4, ...). That scene sets the section's value, and below it the intro plays again. When skipping,
+    arriving there sets the value straight away, so neither plays and the map starts as it does on a
+    later visit: through a chapter door, that's with the chapter's title card (main.dol 0x803cde18).
+    The intro picks its section from the story value (the first value it's below) and only plays in
+    that section's map, so the value is only moved from the section before's value up.
+    The scenes were checked to do nothing else that matters (relF scripts, US 1.0): most only talk and
+    set the value. Left alone:
+      - 4-1 (sp1_01): Mario can't breathe in space and is sent back to Flipside, which starts the hunt
+        for the Space Helmet there
+      - 5-1 (gn1_01): its own skip, skipCragArrival, which also skips the scene after the first
+      - 1-1 (he1_01) goes to 13, not 12: past Tippi's pointing line too (the welcome's swap below does
+        the same), with Bestovius's house still to find
+    8-3's Dimentio chase runs through mi3_01 and ta2_01 at Chapter 8's value (400), where no intro
+    plays, so on a randomizer file nothing is moved during the chase or a replay of it (the logic
+    session's catch, 2026-12-03): Chapter 8 at 400-402, or AP_GSW_CHASE_REPLAY set. (A vanilla file
+    goes by the live value, which is 400 there.)
+*/
+#define DIMENTIO_CHASE_START 400  // (story_progress.cpp too)
+#define DIMENTIO_CHASE_END 403
+
+static bool inDimentioChase()
+{
+    if (save_data::getGswByte(AP_GSW_CHASE_REPLAY) != 0)
+        return true;
+    s32 value = story_progress::getChapterValue(8);
+    return value >= DIMENTIO_CHASE_START && value < DIMENTIO_CHASE_END;
+}
+
+static const struct
+{
+    const char * map;  // the section's first map
+    s32 chapter;
+    s32 from;          // the section before's value: below it, the intro wouldn't play here
+    s32 value;         // the section's value, which its scene sets
+    s32 setTo;         // what skipping sets
+} sSectionStarts[] = {
+    {"he1_01", 1, 0, 12, TUTORIAL_TALK_DONE},
+    {"he2_01", 1, 12, 19, 19}, {"he3_01", 1, 19, 30, 30}, {"he4_01", 1, 30, 39, 39},
+    {"mi1_01", 2, 39, 67, 67}, {"mi2_01", 2, 67, 78, 78}, {"mi3_01", 2, 78, 84, 84}, {"mi4_01", 2, 84, 90, 90},
+    {"ta1_01", 3, 90, 102, 102}, {"ta2_01", 3, 102, 107, 107}, {"ta3_01", 3, 107, 113, 113},
+    {"ta4_01", 3, 113, 119, 119},  // (its scene takes Mario to Francis and Tippi in ta4_13 and back)
+    {"sp2_01", 4, 130, 140, 140}, {"sp3_01", 4, 140, 151, 151}, {"sp4_01", 4, 151, 162, 162},
+    {"gn2_01", 5, 180, 188, 188}, {"gn3_01", 5, 188, 196, 196}, {"gn4_01", 5, 196, 204, 204},
+    {"wa1_01", 6, 204, 226, 226}, {"wa2_01", 6, 226, 273, 273},
+    {"an1_01", 7, 273, 304, 304}, {"an2_01", 7, 304, 308, 308}, {"an3_01", 7, 308, 329, 329},
+    {"an4_01", 7, 329, 341, 341},
+    {"ls1_01", 8, 341, 360, 360}, {"ls2_01", 8, 360, 372, 372}, {"ls3_01", 8, 372, 388, 388},
+    {"ls4_01", 8, 388, 406, 406},
+};
+
+static void skipSectionStart(spm::seqdrv::SeqWork * wp)
+{
+    for (auto & section : sSectionStarts)
+    {
+        if (msl::string::strcmp(wp->p0, section.map) != 0)
+            continue;
+        if (game_mode::vanilla())
+        {
+            s32 & storyValue = spm::spmario::gp->gsw0;
+            if (storyValue < section.from || storyValue >= section.value)
+                return;
+            storyValue = section.setTo;
+        }
+        else
+        {
+            s32 value = story_progress::getChapterValue(section.chapter);
+            if (value < section.from || value >= section.value || inDimentioChase())
+                return;
+            story_progress::advanceChapter(section.chapter, section.setTo);
+        }
+        wii::os::OSReport("[spmap] cutscenes: skipping %s's intro and opening scene (to %d)\n", section.map,
+                          section.setTo);
+        return;
+    }
+}
+
 void onMapChange(spm::seqdrv::SeqWork * wp)
 {
     // A new file gets the last played file's settings before deciding on its opening; any other map
@@ -289,6 +370,7 @@ void onMapChange(spm::seqdrv::SeqWork * wp)
     if (wp->p0 == nullptr || play)
         return;
     skipCragArrival(wp);  // for vanilla files too: it's within the chapter's own story
+    skipSectionStart(wp);  // (likewise)
     // A vanilla file starts and carries on as vanilla does: the opening and the Count Bleck scenes move
     // the story value along in ways only the randomizer's own story handling copes with (game_mode)
     if (game_mode::vanilla())

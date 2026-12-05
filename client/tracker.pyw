@@ -12,9 +12,9 @@ The window refreshes when something changes and keeps where you've scrolled to. 
 never writes to the game.
 
 Positions are the game's own coordinates: x runs left to right along the level, y is height, z is
-depth. SPM Coords (coords.py) shows Mario's own position, to compare.
+depth. SPM Coords (coords.pyw) shows Mario's own position, to compare.
 
-Usage: pyw -3 -E tracker.py [--missing]   (--missing: hide checked locations)
+Usage: pyw -3 -E tracker.pyw [--missing]   (--missing: hide checked locations)
 """
 
 import json
@@ -25,7 +25,7 @@ import tkinter as tk
 import dolphin_memory_engine as dme
 
 import theme
-from game_memory import connect_dolphin, current_map, mario_position, read_flags  # noqa: F401 (used by coords.py)
+from game_memory import connect_dolphin, current_map, mario_position, read_flags  # noqa: F401 (used by coords.pyw)
 from mailbox import Mailbox, read_server_checks
 
 # The location list made by tools/gen_ap_data.py

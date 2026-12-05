@@ -17,9 +17,9 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TOOLS_FILES = [
-    "client/tracker.py",
-    "client/coords.py",
-    "client/ap_tools.py",
+    "client/tracker.pyw",
+    "client/coords.pyw",
+    "client/ap_tools.pyw",
     "client/theme.py",
     "client/mailbox.py",
     "client/game_memory.py",
@@ -35,11 +35,11 @@ TOOLS_README = """SPM helpful tools
 Three small windows that read Super Paper Mario live from Dolphin, for use with the
 Super Paper Mario Archipelago randomizer.
 
-  SPM Tracker            client/tracker.py    Every location by level and map, checked or not.
+  SPM Tracker            client/tracker.pyw   Every location by level and map, checked or not.
                                               Add --missing to hide the checked ones.
-  SPM Coords             client/coords.py     Mario's position, the map, and that map's
+  SPM Coords             client/coords.pyw    Mario's position, the map, and that map's
                                               unchecked locations.
-  SPM Archipelago Tools  client/ap_tools.py   Add or remove characters, Pixls and the Save
+  SPM Archipelago Tools  client/ap_tools.pyw  Add or remove characters, Pixls and the Save
                                               Block, set coins, and swap key items between
                                               your 32 slots and the overflow storage.
 
@@ -49,7 +49,7 @@ Needs Python 3 (python.org) and dolphin-memory-engine:
 
 Start Dolphin with the game first, then run a tool, for example:
 
-    pyw -3 client\tracker.py --missing
+    pyw -3 client\tracker.pyw --missing
 
 The tracker and coords only read from the game. SPM Archipelago Tools writes to it (party,
 coins, key items), so use it with care. Keep the folders as they are: the tools find their

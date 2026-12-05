@@ -23,6 +23,9 @@ void tick();
 // Whether the file belongs to another seed than the client's (the box is up or coming).
 bool mismatched();
 
+// Whether the box is up and the file is on its way back to the title (its game over isn't a death).
+bool kicking();
+
 // Forgets the box (its script ends with the save). Call while no save is loaded.
 void onNoSaveLoaded();
 

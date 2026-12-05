@@ -8,6 +8,7 @@
 #include <spm/seqdrv.h>
 #include <wii/os.h>
 
+#include "death_link.h"
 #include "mailbox.h"
 #include "save_data.h"
 #include "save_lock.h"
@@ -72,6 +73,7 @@ void tick()
     {
         saveId(id);
         wii::os::OSReport("[spmap] savelock: file claimed for seed %08x\n", id);
+        death_link::onFileClaimed();
         return;
     }
     if (saved == id || !playerHasControl())
@@ -79,6 +81,11 @@ void tick()
     sKicking = true;
     wii::os::OSReport("[spmap] savelock: file is for seed %08x, the client is on %08x\n", saved, id);
     spm::evtmgr::evtEntry(ap_wrong_seed_evt, 0, 0);
+}
+
+bool kicking()
+{
+    return sKicking;
 }
 
 void onNoSaveLoaded()

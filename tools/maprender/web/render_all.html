@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Render all rooms</title>
+<style>body { background: #2b2b2b; color: #ddd; font: 14px system-ui, sans-serif; margin: 16px; } pre { white-space: pre-wrap; }</style>
+</head><body>
+<p>Renders every room picture, icon and area overview from the disc into serve_test.py's output folder (the viewer's rooms/, icons/ and overview/ layout).</p>
+<button id="go">Render all</button> <span id="status"></span>
+<pre id="out"></pre>
+<script type="module">
+import {Disc} from './roomgl.js';
+import {renderAll} from './render_all.js';
+import {renderIcons} from './icons.js';
+import {renderOverviews} from './overview.js';
+const $ = id => document.getElementById(id);
+async function run() {
+  const job = await (await fetch('job.json')).json(), scripts = await (await fetch('/scripts.json')).json();
+  const t0 = performance.now();
+  const save = async (path, blob) => {
+    const r = await fetch('/save/' + path, {method: 'POST', body: blob});
+    if (!r.ok) throw new Error(`saving ${path}: ${r.status}`);
+  };
+  const res = await renderAll({disc: new Disc('/disc/'), job, scripts, save,
+    progress: (d, n, room) => { $('status').textContent = room ? `${d}/${n} ${room}` : `${n} done`; }});
+  res.icons = await renderIcons({disc: new Disc('/disc/'), job, save, own: async p => (await fetch('/' + p)).blob(),
+    progress: (d, n, name) => { $('status').textContent = name ? `icons ${d}/${n} ${name}` : `${n} icons done`; }});
+  // the overviews, over the room pictures just made
+  const draw = await (await fetch('/overview_draw.json')).json();
+  const load = async path => { const r = await fetch('/out/' + path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return createImageBitmap(await r.blob()); };
+  res.overviews = await renderOverviews({draw, load, save,
+    progress: (d, n, area) => { $('status').textContent = area ? `overviews ${d}/${n} ${area}` : `${n} overviews done`; }});
+  res.seconds = Math.round((performance.now() - t0) / 100) / 10;
+  $('out').textContent = JSON.stringify(res, null, 1);
+  window.result = res;
+}
+$('go').onclick = () => { window.result = null; run().catch(e => { $('out').textContent = String(e.stack || e); window.result = {error: String(e)}; }); };
+</script>
+</body></html>

@@ -15,7 +15,7 @@ Only the inventory changes: no location flags, and nothing is sent to the Archip
   - Key item storage: the mod puts key items there when all 32 slots are full (mod
     key_item_storage.cpp; kept in the save). Stored items don't count as held.
 
-Usage: pyw -3 -E ap_tools.py
+Usage: double-click it, or pyw -3 -E ap_tools.pyw (a .pyw opens no console window)
 """
 
 import json

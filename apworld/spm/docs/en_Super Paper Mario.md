@@ -1,7 +1,7 @@
 # Super Paper Mario
 
 ## What is randomized?
-Depending on your options: the story Pixls, the optional Pixls (Barry, Dashell, Piccolo), key items (every chapter's keys, 7-4's orbs, the tablets, Cooking Disks and the Golden Card), items in chests and lying around, catch cards, the Pure Hearts, the Save Block, and Peach, Luigi and Bowser. You can start as someone other than Mario, add a check for tattling every kind of enemy, make coins need Progressive Wallets, and replace some filler with Cursya Traps.
+Depending on your options: the story Pixls, the optional Pixls (Barry, Dashell, Piccolo), key items (every chapter's keys, 7-4's orbs, the tablets, Cooking Disks and the Golden Card), items in chests and lying around, catch cards, the Pure Hearts, the Save Block, and Peach, Luigi and Bowser. You can start as someone other than Mario, add a check for tattling every kind of enemy, make coins need Progressive Wallets, and replace some filler with Cursya Traps. Death Link is a setting in the game's Options window (the YAML's `death_link` turns it on for new files).
 
 Some chapters' doors are open from the start (`starting_chapter_mode`). The others open when you receive their Pure Heart. The Pit Keys, the Old Key, the Random House Key, ? blocks, shops and the Pit rewards are still vanilla.
 

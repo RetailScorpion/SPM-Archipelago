@@ -25,7 +25,18 @@
         Mario to Merlon's house, where the join scene collects the location
 */
 
+/*
+    Peach's soup as key items (user, 2026-12-03), so using the Fire Burst can't strand her chain:
+      - the file's first Fire Burst, from anywhere, goes to key items instead of the item bag
+      - Saffron, during the chain (61-62), cooks that key Fire Burst without her menu
+      - the first Spicy Soup she cooks then goes to key items too
+      - Peach wakes for it (the game's "has a Spicy Soup" checks also look in key items)
+*/
+
 namespace mod::character_joins {
+
+// Called for every item added to the inventory: true if it went to key items instead (above).
+bool keepAsKeyItem(s32 itemId);
 
 // Patches the join scenes and Saffron's script. Call once at startup.
 void init();

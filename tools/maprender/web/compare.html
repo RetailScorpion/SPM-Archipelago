@@ -1,0 +1,193 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Room renderer check</title>
+<style>
+  body { background: #2b2b2b; color: #ddd; font: 13px system-ui, sans-serif; margin: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  table { border-collapse: collapse; }
+  td, th { padding: 2px 8px; border-bottom: 1px solid #444; text-align: left; white-space: nowrap; }
+  tr:hover { background: #3a3a3a; cursor: pointer; }
+  .bad { color: #f88; } .warn { color: #fc6; } .ok { color: #8d8; }
+  .view { background: repeating-conic-gradient(#555 0 25%, #444 0 50%) 0 0 / 16px 16px; max-width: 100%; overflow: auto; }
+  .view canvas, .view img { display: block; max-width: 100%; }
+  button.on { background: #6a6; }
+  #notes { white-space: pre-wrap; font-family: monospace; background: #222; padding: 6px; }
+</style></head>
+<body>
+<div class="row">
+  Rooms <input id="rooms" size="40" placeholder="all, or room ids separated by spaces">
+  <button id="go">Check</button> <span id="status"></span>
+</div>
+<div class="row" id="viewbar" hidden>
+  <b id="vroom"></b>
+  <button data-v="web">WebGL</button><button data-v="ref">Blender</button><button data-v="diff">Difference</button>
+  <label><input type="checkbox" id="flip"> flip every second</label>
+</div>
+<div class="view" id="view"></div>
+<div id="notes"></div>
+<table id="table"><thead><tr><th>room</th><th>size</th><th>frame</th><th>model diff</th><th>picture diff</th><th>% off</th><th>info</th><th>ms</th></tr></thead><tbody></tbody></table>
+<script type="module">
+import {Disc, buildRoom, drawGroups} from './roomgl.js';
+import {compose, cutLocks} from './compose.js';
+
+const $ = id => document.getElementById(id);
+const disc = new Disc('/disc/');
+// ?alt: compare with fresh Blender references (serve_test.py's third folder) instead of build/maps
+const ALT = new URLSearchParams(location.search).has('alt'), REF = ALT ? '/alt/' : '/ref/', PIC = ALT ? '/alt/rooms/' : '/rooms/';
+let job, scripts;
+const frames = {}, results = window.results = {};
+let views = {}, shown = 'web';
+
+async function loadImage(src) {
+  const img = new Image();
+  img.src = src;
+  try { await img.decode(); return img; } catch (e) { return null; }
+}
+function pixels(img, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, w, h);
+  return x.getImageData(0, 0, w, h).data;
+}
+// mean colour difference over drawn pixels (as shown over grey), share differing by more than 24, and a heat map
+function diff(a, b, w, h, wantMap) {
+  const A = pixels(a, w, h), B = pixels(b, w, h);
+  let sum = 0, n = 0, big = 0;
+  const map = wantMap ? new ImageData(w, h) : null;
+  for (let i = 0; i < A.length; i += 4) {
+    if (!A[i + 3] && !B[i + 3]) { if (map) map.data[i + 3] = 255; continue; }
+    let d = 0;
+    for (let k = 0; k < 3; k++) d += Math.abs((A[i + k] - 128) * A[i + 3] / 255 - (B[i + k] - 128) * B[i + 3] / 255);
+    d /= 3;
+    sum += d; n++; if (d > 24) big++;
+    if (map) { const v = Math.min(255, d * 4); map.data[i] = v; map.data[i + 1] = v * 0.3; map.data[i + 3] = 255; }
+  }
+  let mapCanvas = null;
+  if (map) { mapCanvas = document.createElement('canvas'); mapCanvas.width = w; mapCanvas.height = h; mapCanvas.getContext('2d').putImageData(map, 0, 0); }
+  return {mean: n ? sum / n : 0, off: n ? big / n : 0, map: mapCanvas};
+}
+
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+function compareInfo(mine, ref) {
+  const notes = [];
+  for (const k of ['triangles', 'pipe_caps', 'indoor', 'masked', 'turned'])
+    if (mine[k] !== ref[k]) notes.push(`${k} ${mine[k]} vs ${ref[k]}`);
+  if ((mine.main_floor ?? null) !== null && ref.main_floor !== null && !near(mine.main_floor, ref.main_floor, 1e-3)) notes.push(`main_floor ${mine.main_floor} vs ${ref.main_floor}`);
+  const ms = new Set(mine.skipped_parts), rs = new Set(ref.skipped_parts);
+  const onlyM = [...ms].filter(s => !rs.has(s)), onlyR = [...rs].filter(s => !ms.has(s));
+  if (onlyM.length) notes.push(`left out only here: ${onlyM.join(', ')}`);
+  if (onlyR.length) notes.push(`left out only by Blender: ${onlyR.join(', ')}`);
+  const boxes = (xs, key) => (xs || []).map(x => JSON.stringify([x.name, x[key]]));
+  const cmpList = (label, a, b, key) => {
+    const bad = [];
+    (b || []).forEach((r, i) => {
+      const m = (a || [])[i];
+      const a1 = [].concat(m?.[key] ?? []), b1 = [].concat(r[key] ?? []);
+      if (!m || m.name !== r.name || a1.length !== b1.length || a1.some((v, j) => !near(v, b1[j], 0.25))) bad.push(r.name);
+    });
+    if ((a || []).length !== (b || []).length) bad.push(`count ${(a || []).length} vs ${(b || []).length}`);
+    if (bad.length) notes.push(`${label} differ: ${bad.join(', ')}`);
+  };
+  cmpList('doors', mine.doors, ref.doors, 'box');
+  cmpList('objects', mine.mobjs, ref.mobjs, 'px');
+  cmpList('locks', mine.locks, ref.locks, 'px');
+  cmpList('lock pictures', mine.locks, ref.locks, 'left');
+  if (JSON.stringify((mine.mobjs_not_drawn || []).map(m => m.name)) !== JSON.stringify((ref.mobjs_not_drawn || []).map(m => m.name))) notes.push('objects not drawn differ');
+  if (JSON.stringify(mine.arrows || null) !== JSON.stringify(ref.arrows || null)) {
+    const a = mine.arrows || [], b = ref.arrows || [];
+    if (a.length !== b.length || a.some((s, i) => s.some((v, j) => !near(v, b[i][j], 0.25)))) notes.push('arrows differ');
+  }
+  return notes;
+}
+
+async function check(room, keepViews) {
+  const t0 = performance.now();
+  const r = {room};
+  try {
+    const built = await buildRoom(room, disc, job, scripts, frames);
+    frames[room] = built.info;
+    if (built.info.error) { r.error = built.info.error; return r; }
+    const model = drawGroups(built, built.groups);
+    const lockSheet = built.lockGroups.length ? drawGroups(built, built.lockGroups) : null;
+    cutLocks(built, lockSheet);
+    const picture = compose(built, model, job);
+    r.ms = Math.round(performance.now() - t0);
+    const info = built.info;
+    r.size = `${info.width}x${info.height}`;
+    const ref = await (await fetch(`${REF}${room}.json`)).json().catch(() => null);
+    if (!ref || ref.error) { r.error = 'no Blender reference'; return r; }
+    r.frame = info.width === ref.width && info.height === ref.height && near(info.x0, ref.x0, 1e-3) && near(info.y0, ref.y0, 1e-3)
+      ? 'same' : `${info.width}x${info.height} ${info.x0.toFixed(2)},${info.y0.toFixed(2)} vs ${ref.width}x${ref.height} ${ref.x0.toFixed(2)},${ref.y0.toFixed(2)}`;
+    r.notes = compareInfo(info, ref);
+    if (info.width === ref.width && info.height === ref.height) {
+      const refModel = await loadImage(`${REF}${room}.png`), refPic = await loadImage(`${PIC}${room}.png`);
+      if (refModel) { const d = diff(model, refModel, info.width, info.height, false); r.model = d.mean; r.modelOff = d.off; }
+      if (refPic) {
+        const d = diff(picture, refPic, info.width, info.height, keepViews);
+        r.picture = d.mean; r.off = d.off;
+        if (keepViews) views = {web: picture, ref: refPic, diff: d.map};
+      }
+    } else if (keepViews) views = {web: picture, ref: await loadImage(`${PIC}${room}.png`)};
+  } catch (e) {
+    r.error = String(e.stack || e).split('\n').slice(0, 3).join(' | ');
+  }
+  return r;
+}
+
+function cls(v, warn, bad) { return v === undefined ? '' : v > bad ? 'bad' : v > warn ? 'warn' : 'ok'; }
+function row(r) {
+  const tr = document.createElement('tr');
+  const cells = [r.room, r.size || '', r.error ? '' : r.frame || '', r.model?.toFixed(2) ?? '', r.picture?.toFixed(2) ?? '',
+                 r.off !== undefined ? (100 * r.off).toFixed(2) : '', r.error || (r.notes || []).join('; '), r.ms ?? ''];
+  const classes = ['', '', r.frame === 'same' ? 'ok' : 'bad', cls(r.model, 4, 8), cls(r.picture, 4, 8), cls(r.off, 0.01, 0.03),
+                   r.error ? 'bad' : (r.notes || []).length ? 'warn' : 'ok', ''];
+  cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; td.className = classes[i]; tr.appendChild(td); });
+  tr.onclick = () => view(r.room);
+  return tr;
+}
+function show(v) {
+  shown = v;
+  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('view').innerHTML = '';
+  if (views[v]) $('view').appendChild(views[v]);
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+setInterval(() => { if ($('flip').checked) show(shown === 'web' ? 'ref' : 'web'); }, 1000);
+async function view(room) {
+  $('viewbar').hidden = false; $('vroom').textContent = room + ' (rendering...)';
+  const base = job.variants[room];
+  if (base && !frames[base]) await check(base, false);
+  const r = await check(room, true);
+  $('vroom').textContent = room;
+  $('notes').textContent = JSON.stringify(r, null, 1);
+  show(shown);
+  window.scrollTo(0, 0);
+}
+window.view = view;
+
+async function run() {
+  job = job || await (await fetch('job.json')).json();
+  scripts = scripts || await (await fetch('/scripts.json')).json();
+  const asked = $('rooms').value.trim().split(/\s+/).filter(Boolean);
+  let rooms = asked.length ? asked : [...job.rooms, ...Object.keys(job.variants)];
+  // a stage image needs its room's frame first
+  const need = rooms.filter(r => job.variants[r] && !rooms.includes(job.variants[r]) && !frames[job.variants[r]]).map(r => job.variants[r]);
+  rooms = [...new Set([...need, ...rooms.filter(r => !job.variants[r]), ...rooms.filter(r => job.variants[r])])];
+  const tbody = document.querySelector('#table tbody');
+  tbody.innerHTML = '';
+  const t0 = performance.now();
+  let done = 0;
+  for (const room of rooms) {
+    $('status').textContent = `${done}/${rooms.length} ${room}`;
+    const r = await check(room, false);
+    results[room] = r;
+    done++;
+    await new Promise(res => setTimeout(res, 0));
+  }
+  const list = Object.values(results).filter(r => rooms.includes(r.room));
+  list.sort((a, b) => (b.error ? 1e9 : 0) + (b.frame !== 'same' ? 1e6 : 0) + (b.picture || 0) - ((a.error ? 1e9 : 0) + (a.frame !== 'same' ? 1e6 : 0) + (a.picture || 0)));
+  for (const r of list) tbody.appendChild(row(r));
+  $('status').textContent = `${rooms.length} rooms in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  window.done = true;
+}
+$('go').onclick = () => { window.done = false; run().catch(e => { $('status').textContent = String(e); window.done = true; }); };
+</script>
+</body></html>

@@ -212,6 +212,13 @@ Super Paper Mario:
     # from the start.
     'true': 50
     'false': 0
+
+  death_link:
+    # When you die, everyone else with Death Link dies too, and the other way round. It's a setting in
+    # the game's Options window, so you can switch it for each file; this only decides whether a new
+    # file starts with it on.
+    'false': 50
+    'true': 0
   # Archipelago's common options
 
   progression_balancing:

@@ -21,6 +21,47 @@ BIN = os.path.join(SRC, "bin")
 OPTIONS_BUTTON = os.path.join(ROOT, "assets", "pause", "options_button.png")  # the pause menu's Options button
 
 
+MAPS = os.path.join(ROOT, "build", "maps")
+WEB = os.path.join(ROOT, "tools", "maprender", "web")
+TRACKER = os.path.join(SRC, "tracker")  # generated, gitignored (like bin/)
+# The map tracker's own files: the viewer page (overview.py: the room graph, checks and area layouts, all
+# facts about the game, no pictures), what the in-browser renderer reads (the room scripts' doors, objects and
+# hidden parts; its settings; the overviews' drawing steps), and the renderer itself. The pictures are drawn on
+# the player's PC from their own disc (tools/maprender/web/render_all.js), so no Nintendo art ships.
+TRACKER_FILES = {
+    "viewer.html": os.path.join(MAPS, "viewer.html"),
+    "render.html": os.path.join(WEB, "render.html"),  # the page that draws the pictures (tracker_app.py)
+    "scripts.json": os.path.join(MAPS, "scripts.json"),
+    "job.json": os.path.join(WEB, "job.json"),
+    "overview_draw.json": os.path.join(MAPS, "overview", "draw.json"),  # how overview.py draws each area overview
+    **{f"web/{f}": os.path.join(WEB, f) for f in ("spmread.js", "mapdat.js", "animgroup.js", "roomgl.js", "compose.js",
+                                                  "render_all.js", "icons.js",
+                                                  "overview.js")},
+}
+
+
+def bundle_tracker():
+    """Copies the map tracker's files into apworld/spm/tracker/ (job.json written fresh first)."""
+    subprocess.run([sys.executable, "-E", os.path.join(WEB, "make_job.py")], check=True)
+    missing = [p for p in TRACKER_FILES.values() if not os.path.exists(p)]
+    if missing:
+        sys.exit("Build the maps first (tools/maprender: render.py, graph.py, checks.py, overview.py): missing "
+                 + ", ".join(missing))
+    if os.path.isdir(TRACKER):
+        shutil.rmtree(TRACKER)
+    sys.path.insert(0, WEB)
+    from make_job import own_icon_files  # the icons of our own (assets/icons), copied by the icon step
+    import hashlib
+    stamp = hashlib.sha1()
+    for name, path in sorted({**TRACKER_FILES, **own_icon_files()}.items()):
+        os.makedirs(os.path.dirname(os.path.join(TRACKER, name)), exist_ok=True)
+        shutil.copyfile(path, os.path.join(TRACKER, name))
+        if name not in ("viewer.html", "render.html"):  # what the pictures are drawn from (not the pages)
+            stamp.update(name.encode() + b"\0" + open(path, "rb").read())
+    # the pictures' version: the tracker draws them again when this changes (tracker_app.py)
+    open(os.path.join(TRACKER, "version.txt"), "w").write(stamp.hexdigest())
+
+
 def main():
     """Regenerates the data, copies the mod and loader into bin/, encodes the pictures, and zips the APworld."""
     subprocess.run([sys.executable, "-E", os.path.join(ROOT, "tools", "gen_ap_data.py")], check=True)
@@ -40,6 +81,7 @@ def main():
     old = os.path.join(BIN, "fileselect_options_button.bin")
     if os.path.exists(old):
         os.remove(old)
+    bundle_tracker()
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
         for folder, dirs, files in os.walk(SRC):
             dirs[:] = [d for d in dirs if d != "__pycache__"]

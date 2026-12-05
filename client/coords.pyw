@@ -3,7 +3,7 @@
 For finding a location from the tracker's coordinates (the game's own: x left to right, height,
 depth). It only reads the game, like the tracker, and works with any version of the mod.
 
-Usage: py -3 -E coords.py
+Usage: pyw -3 -E coords.pyw
 """
 
 import json

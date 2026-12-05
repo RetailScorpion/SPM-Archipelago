@@ -13,6 +13,8 @@
         an ordinary duel room, so the duel stays
       - Dimentio and Mr. L's scene after Brobot L-type (wa1_27): straight to the save prompt
       - Tippi's welcome and pointing tutorial at the start of 1-1 (he1_01): the title card stays
+      - the storybook intro and the scene after it at the start of each section (not 4-1), and
+        5-1's arrival in Crag: the chapter title cards stay
     Each skip sends Mario where the skipped scenes would have, the way the scenes themselves do it:
     by changing which map is being loaded (and, for the prologue, the story value).
     A new file has no settings of its own yet when its opening starts: it takes the last played file's

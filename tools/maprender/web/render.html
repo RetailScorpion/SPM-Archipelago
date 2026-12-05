@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SPM Tracker: drawing the maps</title>
+<style>
+body { margin: 0; background: #18181e; color: #eee; font: 15px system-ui, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+main { width: min(560px, calc(100vw - 32px)); }
+h1 { font-size: 22px; margin: 0 0 8px; }
+p { color: #bbb; line-height: 1.45; margin: 0 0 16px; }
+.bar { height: 10px; background: #2c2c36; border-radius: 5px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: #5fa8ff; transition: width .2s; }
+#step { margin: 10px 0 0; color: #ddd; font-variant-numeric: tabular-nums; }
+#problem { display: none; margin-top: 18px; padding: 12px; background: #3a2226; border-radius: 6px; }
+#problem pre { white-space: pre-wrap; max-height: 200px; overflow: auto; font-size: 12px; color: #f3c2c2; }
+button { font: inherit; padding: 6px 14px; margin-right: 8px; }
+</style>
+</head><body><main>
+<h1>Drawing the maps</h1>
+<p>The tracker draws every room, icon and area map from your own game files. It does this once, and again
+after an update to the tracker. It takes a few minutes; keep this window open.</p>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div id="step">Starting…</div>
+<div id="problem">
+  <div id="problemText"></div>
+  <pre id="details"></pre>
+  <button id="retry">Try again</button> <button id="anyway">Open the map anyway</button>
+</div>
+</main>
+<script type="module">
+import {Disc} from './web/roomgl.js';
+import {renderAll} from './web/render_all.js';
+import {renderIcons} from './web/icons.js';
+import {renderOverviews} from './web/overview.js';
+const $ = id => document.getElementById(id);
+// The share of the work each part takes (rooms are most of it)
+const PARTS = {rooms: [0, 0.85], icons: [0.85, 0.88], overviews: [0.88, 1]};
+const show = (part, done, total, name, label) => {
+  const [a, b] = PARTS[part];
+  $('fill').style.width = `${(a + (b - a) * (total ? done / total : 1)) * 100}%`;
+  $('step').textContent = name ? `${label} ${done + 1} of ${total}: ${name}` : `${label}: done`;
+};
+const json = async path => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); };
+const save = async (path, blob) => {
+  const r = await fetch('/save/' + path, {method: 'POST', body: blob});
+  if (!r.ok) throw new Error(`saving ${path}: ${r.status}`);
+};
+const finish = async () => { await fetch('/done', {method: 'POST'}); location.replace('/viewer.html'); };
+// What went wrong, also kept in the tracker's picture folder (render_problems.txt) for a bug report
+const report = text => fetch('/problem', {method: 'POST', body: `${new Date().toISOString()}\n${navigator.userAgent}\n${text}\n`}).catch(() => {});
+let retryRooms = null;  // after a run with failures: only those rooms again
+
+async function run() {
+  $('problem').style.display = 'none';
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl || !gl.getExtension('EXT_color_buffer_float'))
+    throw new Error("This window can't draw 3D (WebGL 2 with float colour buffers). Updating the graphics driver, or Microsoft Edge WebView2, may help.");
+  const [job, scripts, draw] = await Promise.all([json('/job.json'), json('/scripts.json'), json('/overview_draw.json')]);
+  const disc = new Disc('/disc/');
+  if (!await disc.file('wicon.tpl')) throw new Error("The game files can't be read from the disc folder.");
+  const rooms = await renderAll({disc, job, scripts, save, rooms: retryRooms,
+                                 progress: (d, n, room) => show('rooms', d, n, room, 'Room')});
+  const icons = await renderIcons({disc, job, save, own: async p => (await fetch('/' + p)).blob(),
+    progress: (d, n, name) => show('icons', d, n, name, 'Icon')});
+  const load = async path => { const r = await fetch('/' + path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return createImageBitmap(await r.blob()); };
+  const overviews = await renderOverviews({draw, load, save, progress: (d, n, area) => show('overviews', d, n, area, 'Area map')});
+  const failed = [...rooms.failed.map(f => `room ${f.room}: ${f.error}`), ...icons.failed.map(f => `icon ${f.name}: ${f.error}`),
+                  ...overviews.failed.map(f => `area map ${f.area}: ${f.error}`)];
+  if (failed.length) {
+    retryRooms = rooms.failed.length ? rooms.failed.map(f => f.room) : [];
+    $('problemText').textContent = `${failed.length} of the pictures couldn't be drawn. The map works without them, but they'll be missing.`;
+    $('details').textContent = failed.join('\n');
+    $('problem').style.display = 'block';
+    report(failed.join('\n'));
+    return;
+  }
+  await finish();
+}
+const start = () => run().catch(e => {
+  $('problemText').textContent = 'The maps couldn\'t be drawn.';
+  $('details').textContent = String(e && e.stack || e);
+  $('problem').style.display = 'block';
+  report(String(e && e.stack || e));
+});
+$('retry').onclick = start;
+$('anyway').onclick = finish;
+start();
+</script>
+</body></html>

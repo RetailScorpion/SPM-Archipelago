@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Icons test</title>
+<style>body { background: #2b2b2b; color: #ddd; font: 14px system-ui, sans-serif; margin: 16px; }
+td { padding: 4px 8px; vertical-align: middle; } img, canvas { max-height: 96px; background: #555; } .bad { color: #f88; }</style>
+</head><body>
+<p>Draws the viewer's icons from the disc (icons.js), saves them to serve_test.py's output folder, and compares
+each with the Blender build's (build/maps/icons).</p>
+<button id="go">Draw icons</button> <span id="status"></span>
+<table id="out"></table>
+<script type="module">
+import {Disc} from './roomgl.js';
+import {renderIcons} from './icons.js';
+const $ = id => document.getElementById(id);
+const pixels = async blob => { const b = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+  const x = c.getContext('2d'); x.drawImage(b, 0, 0); return {w: b.width, h: b.height, d: x.getImageData(0, 0, b.width, b.height).data}; };
+async function run() {
+  const job = await (await fetch('job.json')).json(), rows = [];
+  const save = async (path, blob) => {
+    const r = await fetch('/save/' + path, {method: 'POST', body: blob});
+    if (!r.ok) throw new Error(`saving ${path}: ${r.status}`);
+    const name = path.split('/').pop(), ref = await fetch('/icons_ref/' + name);
+    const row = {name, size: null, ref: null, diff: null};
+    const a = await pixels(blob);
+    row.size = `${a.w}x${a.h}`;
+    if (ref.ok) {
+      const b = await pixels(await ref.blob());
+      row.ref = `${b.w}x${b.h}`;
+      if (a.w === b.w && a.h === b.h) { let s = 0; for (let i = 0; i < a.d.length; i++) s += Math.abs(a.d[i] - b.d[i]); row.diff = Math.round(s / a.d.length * 100) / 100; }
+    }
+    rows.push(row);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${name}</td><td><img src="${URL.createObjectURL(blob)}"></td><td><img src="/icons_ref/${name}"></td>
+      <td class="${row.size !== row.ref || row.diff > 3 ? 'bad' : ''}">${row.size} / ${row.ref} diff ${row.diff}</td>`;
+    $('out').append(tr);
+  };
+  const t0 = performance.now();
+  const res = await renderIcons({disc: new Disc('/disc/'), job, save, own: async p => (await fetch('/' + p)).blob(),
+    progress: (d, n, name) => { $('status').textContent = name ? `${d}/${n} ${name}` : `${n} done`; }});
+  res.seconds = Math.round((performance.now() - t0) / 100) / 10;
+  res.rows = rows;
+  window.result = res;
+  $('status').textContent += ' ' + JSON.stringify({made: res.made, failed: res.failed, seconds: res.seconds});
+}
+$('go').onclick = () => { window.result = null; $('out').innerHTML = ''; run().catch(e => { $('status').textContent = String(e.stack || e); window.result = {error: String(e)}; }); };
+</script>
+</body></html>

@@ -1,6 +1,7 @@
 #include <common.h>
 #include <msl/string.h>
 #include <evt_cmd.h>
+#include <spm/camdrv.h>
 #include <spm/evt_mario.h>
 #include <spm/evt_msg.h>
 #include <spm/evtmgr.h>
@@ -94,6 +95,13 @@ static s32 fleepMotionPixl()
     return spm::mario_pouch::pouchGetCurPixl() == TATL ? TATL : FLEEP;
 }
 
+// Replaces Fleep's motion's "is Mario in 3D" test, whose yes flips him back to 2D first: with Tatl he
+// stays in 3D, so enemies only reachable in 3D can be tattled too (user, 2026-12-03)
+static bool fleepMotionCheck3d()
+{
+    return spm::mario::marioCheck3d() && spm::mario_pouch::pouchGetCurPixl() != TATL;
+}
+
 // Fleep's motion plays animations Tatl's model doesn't have (A_1, A_2): she uses her primary one
 // (user 2026-11-07: until her custom model, which will have two)
 static void (*fairyChangeAnimReal)(void * fairy, const char * anim);
@@ -105,44 +113,113 @@ static void fairyChangeAnimHook(void * fairy, const char * anim)
     fairyChangeAnimReal(fairy, anim);
 }
 
-// ap_tatl_freeze(on): stops (or restarts) every NPC while her tattle is up
-static EVT_DEFINE_USER_FUNC(ap_tatl_freeze)
-{
-    (void) isFirstCall;
-    spm::npcdrv::NPCWork * work = spm::npcdrv::npcGetWorkPtr();
-    if (spm::evtmgr_cmd::evtGetValue(evt, evt->pCurData[0]))
-        work->flag |= NPC_FREEZE_ALL;
-    else
-        work->flag &= ~NPC_FREEZE_ALL;
-    return 2;
-}
-static constexpr s32 ap_tatl_freeze_parameter_count = 1;
-
 EVT_BEGIN(ap_tatl_tattle_evt)
     USER_FUNC(spm::evt_mario::evt_mario_key_off, 0)
-    USER_FUNC(ap_tatl_freeze, 1)
     USER_FUNC(spm::evt_msg::evt_msg_print, 0, PTR(TATL_TATTLE), 0, 0)
-    USER_FUNC(ap_tatl_freeze, 0)
     USER_FUNC(spm::evt_mario::evt_mario_key_on)
     RETURN()
 EVT_END()
 
-// The NPC nearest Tatl's point, within reach, or nullptr.
+// Her tattle's script while it runs, or -1
+static s32 sTattleEvtId = -1;
+
+/*
+    Enemies stand still while Tatl's pointer is out and while her tattle is up (user, 2026-12-03). The
+    mod only clears the freeze it set itself: one the game already had on stays the game's.
+*/
+static bool sFrozeNpcs = false;
+
+static void freezeNpcs(bool pointing)
+{
+    bool tattling = sTattleEvtId >= 0 && spm::evtmgr::evtCheckID(sTattleEvtId);
+    if (!tattling)
+        sTattleEvtId = -1;
+    bool want = pointing || tattling;
+    spm::npcdrv::NPCWork * work = spm::npcdrv::npcGetWorkPtr();
+    if (want && !sFrozeNpcs && !(work->flag & NPC_FREEZE_ALL))
+    {
+        work->flag |= NPC_FREEZE_ALL;
+        sFrozeNpcs = true;
+    }
+    else if (!want && sFrozeNpcs)
+    {
+        work->flag &= ~NPC_FREEZE_ALL;
+        sFrozeNpcs = false;
+    }
+}
+
+/*
+    Fleep's flip makes the enemies near him dizzy (npcFleeped, from the flip's only caller). Tatl's
+    pointer is Fleep's motion, so tattling made the enemy dizzy too (user, 2026-12-03): not with Tatl.
+*/
+static void (*npcFleepedReal)(spm::npcdrv::NPCEntry * npc);
+static void npcFleepedHook(spm::npcdrv::NPCEntry * npc)
+{
+    if (spm::mario_pouch::pouchGetCurPixl() == TATL)
+        return;
+    npcFleepedReal(npc);
+}
+
+// In 3D, how near Tatl an NPC has to be on screen (a guess to tune): across, and below and above its feet
+#define REACH_3D_X 40.0f
+#define REACH_3D_BELOW 30.0f
+#define REACH_3D_ABOVE 90.0f
+
+// Where a point in the world is on screen (Mario's camera), with y counting up like the world's. False for
+// a point behind the camera: its projection lands on screen mirrored (user, 2026-12-03: a Piranha Plant
+// behind the camera was tattled from beside Mario)
+static bool screenPos(const wii::mtx::Vec3 & world, f32 & x, f32 & y)
+{
+    spm::camdrv::CamEntry * cam = spm::camdrv::camGetPtr(spm::mario::marioGetPtr()->camId);
+    const wii::mtx::Mtx34 & view = cam->viewMtx;
+    f32 depth = view[2][0] * world.x + view[2][1] * world.y + view[2][2] * world.z + view[2][3];
+    wii::mtx::Vec3 copy = world;
+    f32 z;
+    spm::mario::marioGetScreenPos(&copy, &x, &y, &z);
+    y = -y;
+    return depth < 0.0f;  // the camera looks down its -z
+}
+
+#define NPC_BOTH_DIMENSIONS 0x80000  // NPCEntry flag8: there in 2D and 3D alike
+
+/*
+    Whether an NPC is in the dimension Mario is in: 2D enemies are only tattled in 2D and 3D ones in 3D
+    (user, 2026-12-03). The game's own test for an NPC touching Mario (at 0x801c2c7c): flippedTo3d has
+    to match his dimension, unless the NPC is in both.
+*/
+static bool inMariosDimension(const spm::npcdrv::NPCEntry * npc)
+{
+    if (npc->flag8 & NPC_BOTH_DIMENSIONS)
+        return true;
+    return (npc->flippedTo3d != 0) == spm::mario::marioCheck3d();
+}
+
+// The NPC nearest Tatl's point, within reach, or nullptr. In 3D, distances are measured on screen.
 static spm::npcdrv::NPCEntry * npcAtTatl(const wii::mtx::Vec3 & at)
 {
+    bool in3d = spm::mario::marioCheck3d();
+    f32 reachX = in3d ? REACH_3D_X : REACH_X;
+    f32 reachBelow = in3d ? REACH_3D_BELOW : REACH_BELOW;
+    f32 reachAbove = in3d ? REACH_3D_ABOVE : REACH_ABOVE;
+    f32 atX = at.x, atY = at.y;
+    if (in3d)
+        screenPos(at, atX, atY);
     spm::npcdrv::NPCWork * work = spm::npcdrv::npcGetWorkPtr();
     spm::npcdrv::NPCEntry * best = nullptr;
     f32 bestDistance = 0.0f;
     for (s32 i = 0; i < work->num; i++)
     {
         spm::npcdrv::NPCEntry * npc = &work->entries[i];
-        if (!(npc->flag8 & NPC_ACTIVE) || npc->master != nullptr)
+        if (!(npc->flag8 & NPC_ACTIVE) || npc->master != nullptr || !inMariosDimension(npc))
             continue;
-        f32 dx = at.x - npc->position.x;
-        f32 dy = at.y - npc->position.y;
-        if (dx < -REACH_X || dx > REACH_X || dy < -REACH_BELOW || dy > REACH_ABOVE)
+        f32 npcX = npc->position.x, npcY = npc->position.y;
+        if (in3d && !screenPos(npc->position, npcX, npcY))
             continue;
-        f32 dyMiddle = dy - REACH_ABOVE / 3.0f;
+        f32 dx = atX - npcX;
+        f32 dy = atY - npcY;
+        if (dx < -reachX || dx > reachX || dy < -reachBelow || dy > reachAbove)
+            continue;
+        f32 dyMiddle = dy - reachAbove / 3.0f;
         f32 distance = dx * dx + dyMiddle * dyMiddle;
         if (best == nullptr || distance < bestDistance)
         {
@@ -153,11 +230,30 @@ static spm::npcdrv::NPCEntry * npcAtTatl(const wii::mtx::Vec3 & at)
     return best;
 }
 
+/*
+    The 3D timer stands still while Tatl's pointer or tattle is up in 3D (user, 2026-12-03): it's held at
+    the value it had when she came out.
+*/
+static s32 sHeldFlipTimer = -1;
+
+static void holdFlipTimer(bool hold)
+{
+    spm::mario_pouch::MarioPouchWork * pouch = spm::mario_pouch::pouchGetPtr();
+    if (!hold || !spm::mario::marioCheck3d())
+        sHeldFlipTimer = -1;
+    else if (sHeldFlipTimer < 0)
+        sHeldFlipTimer = pouch->flipTimer;
+    else
+        pouch->flipTimer = sHeldFlipTimer;
+}
+
 void tick()
 {
     spm::mario::MarioWork * mario = spm::mario::marioGetPtr();
-    if (mario->motionId != MOT_FLEEP || mario->subMotionId != FLEEP_STAGE_USE
-        || spm::mario_pouch::pouchGetCurPixl() != TATL)
+    bool pointing = mario->motionId == MOT_FLEEP && spm::mario_pouch::pouchGetCurPixl() == TATL;
+    freezeNpcs(pointing);
+    holdFlipTimer(sFrozeNpcs);
+    if (!pointing || mario->subMotionId != FLEEP_STAGE_USE)
         return;
     mario->subMotionId = FLEEP_STAGE_END;  // no flip: straight to putting her away
     auto * tatl = static_cast<spm::fairy::FairyEntry *>(game_addresses::fairy_work_by_id(TATL));
@@ -180,7 +276,7 @@ void tick()
         text += tagLength;
     msl::string::strncpy(sTattleText, text, sizeof(sTattleText) - 1);
     sTattleText[sizeof(sTattleText) - 1] = '\0';
-    spm::evtmgr::evtEntry(ap_tatl_tattle_evt, 0, 0);
+    sTattleEvtId = spm::evtmgr::evtEntry(ap_tatl_tattle_evt, 0, 0)->id;
     wii::os::OSReport("[spmap] tattle: Tatl tattled %s (tribe %d)\n", npc->name, npc->tribeId);
 }
 
@@ -194,6 +290,12 @@ void init()
             game_mode::set(&entry->use, &tatlAbility);
     searchGetNpcMsgReal = game_mode::hook(game_addresses::searchGetNpcMsg, searchGetNpcMsgHook);
     fairyChangeAnimReal = game_mode::hook(game_addresses::fairy_change_anim, fairyChangeAnimHook);
+    npcFleepedReal = game_mode::hook(spm::npcdrv::npcFleeped, npcFleepedHook);
+    if (*game_addresses::fleep_motion_check_3d >> 26 == 18)  // a "bl"
+        game_mode::writeBranch(game_addresses::fleep_motion_check_3d, reinterpret_cast<void *>(fleepMotionCheck3d), true);
+    else
+        wii::os::OSReport("[spmap] tattle: Fleep's 3D test isn't what was expected (%08x)\n",
+                          *game_addresses::fleep_motion_check_3d);
     u32 * loads[] = {game_addresses::fleep_motion_pixl_id_load, game_addresses::fleep_end_pixl_id_load};
     for (u32 * at : loads)
     {

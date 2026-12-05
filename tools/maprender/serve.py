@@ -1,7 +1,7 @@
 """Serves the map viewer (build/maps) on http://localhost:8765/viewer.html, plus the running game's
 state for its Coords and Tracker panels.
 
-GET /game.json, read through Dolphin like client/coords.py and client/tracker.py (it only reads):
+GET /game.json, read through Dolphin like client/coords.pyw and client/tracker.pyw (it only reads):
   {"ok": true, "map": "he1_01", "pos": [x, y, z], "up": [which way is up under Mario's gravity], "character": "Mario" (who's being played),
    "story": [Chapters 1-8's story values], "flags": "<the 8192 save flags as hex, 4-byte words>",
    "checked": [location ids the loaded save has
@@ -107,8 +107,8 @@ def logic(received, slot_data):
         package = types.ModuleType('spm_logic')  # the APworld's folder, without its __init__ (Archipelago's)
         package.__path__ = [os.path.join(ROOT, 'apworld', 'spm')]
         sys.modules['spm_logic'] = package
-    from spm_logic.tracker_logic import reachable
-    return {'reachable': reachable(received or [], slot_data or {})}
+    from spm_logic.tracker_logic import evaluate
+    return evaluate(received or [], slot_data or {})  # reachable ids, and each location's needs in words
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

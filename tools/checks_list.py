@@ -66,7 +66,12 @@ def needs_text(rules, name: str) -> str:
         parts.append(f"after {after}")
     if name in rules.AFTER_BROBOT or any(prefix in name for prefix in rules.AFTER_BROBOT_MAPS):
         parts.append("Brobot L-type beaten (" + rule_text(rules.BEATS_BROBOT) + ")")
-    return "; ".join(f"({part})" if " or " in part and len(parts) > 1 else part for part in parts) or "-"
+    text = "; ".join(f"({part})" if " or " in part and len(parts) > 1 else part for part in parts) or "-"
+    chase = getattr(rules, "CHASE_ROUTES", {}).get(name)
+    if chase:
+        text += (f"; OR 8-3's Dimentio chase ({rules.CHASE_START_ROOM} reached, {rule_text(rules.CHASE_NEEDS)})"
+                 f" with {rule_text(chase)}")
+    return text
 
 
 def main():

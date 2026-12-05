@@ -50,6 +50,7 @@
 #include "tattle_checks.h"
 #include "item_tattles.h"
 #include "save_lock.h"
+#include "death_link.h"
 #include "starting_character.h"
 #include "spot_flags.h"
 #include "story_gifts.h"
@@ -112,6 +113,7 @@ static void noSaveLoaded()
     save_block::onNoSaveLoaded();
     connect_gate::onNoSaveLoaded();
     save_lock::onNoSaveLoaded();
+    death_link::onNoSaveLoaded();
 }
 
 static spm::seqdef::SeqFunc * titleScreenReal;
@@ -127,6 +129,7 @@ static void titleScreen(spm::seqdrv::SeqWork * wp)
 static spm::seqdef::SeqFunc * gameOverScreenReal;
 static void gameOverScreen(spm::seqdrv::SeqWork * wp)
 {
+    death_link::onGameOver();  // first: it reads the save lock's state, which noSaveLoaded clears
     noSaveLoaded();
     gameOverScreenReal(wp);
 }
@@ -172,6 +175,8 @@ static void gameFrame(spm::seqdrv::SeqWork * wp)
     sammer_ninjas::tick();
     block_hints::tick();
     music_shuffle::tick();
+    if (!save_lock::mismatched())
+        death_link::tick();  // also on vanilla files, where it keeps Death Link off
     if (!randomizer)
         return;
     story_progress::sync();

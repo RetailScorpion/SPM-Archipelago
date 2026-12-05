@@ -58,6 +58,12 @@
 // (player, volume, fadeMsec)); the item window does this to players 0 and 1 when it stops player 2's
 // jingle (itemCollectPouchItem area, 0x8007AC74)
 8023AAE8:bgm_volume_restore
+// (player, fadeMsec): un-pauses a music player, fading it back in (refuses one that's fading out).
+// Cutscenes pause a song for a jingle, then call this: Thoreau's join (relF script at 0xf3a98) pauses
+// player 1's BGM_EVT_FAIRLIN_APPEAR1 for BGM_FF_FAIRLIN_GET1 on player 2, through 0x800D2464 /
+// 0x800D2500. The pause is 0x8023A4B8 (player, fadeMsec)
+8023A6A0:bgm_resume
+8023A4B8:bgm_pause
 // Sound effects: every effect starts in __spsndSFXOn, which bsearches spssfxlist (SfxEntry[count],
 // 0x14 each, sorted by name: name, u16 sound archive index, ...; filled at startup from
 // sound/wiimario_snd.dat) with the count at 0x804F0A4A. The 32 effect players (0x3C each, at
@@ -143,5 +149,9 @@
 80164C24:fleep_motion_pixl_id_load
 801659B0:fleep_end_pixl_id_load
 8011DF58:fairy_change_anim
+// Fleep's motion, stage 0: "bl marioCheck3d"; in 3D it flips Mario back to 2D first
+80164C54:fleep_motion_check_3d
 // evtStopOther: after evtStopAll (0x800DA024) and evtStartAll (0x800DA0A4); loops over the entries, skipping the one in r3
 800DA124:evtStopOther
+// pouchRemoveItemIdx(item, slot): after pouchRemoveItem; Saffron's cooking takes the chosen item out with it
+8014DBDC:pouchRemoveItemIdx

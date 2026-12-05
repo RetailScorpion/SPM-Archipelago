@@ -69,7 +69,7 @@ static_assert(FIRST_STAGE_GW + CHECK_COUNT <= 32, "out of evt global words (GW 1
 enum PatchKind
 {
     TEST,   // IF_*(story value, n) or SWITCH(story value): reads the check's stage instead
-    RAISE,  // SET(story value, n) -> ap_story_raise(n): only ever moves the story forward
+    RAISE,  // SET(story value, n) -> ap_story_raise(n): only from the step before (else it waits)
     STEP,   // SET(story value, n) -> ap_check_step(check, n): also records the check's step
 };
 
@@ -181,13 +181,19 @@ static const struct
 #define YELLOW_ORB_TEST 0x111c70
 #define YELLOW_ORB_FLAG (AP_GSWF_LOC_BASE + 13)
 
-// ap_story_raise(value): the story value moves to value, unless it's already past it.
+/*
+    ap_story_raise(value): a pickup's step. The story moves to value only from the step just before it,
+    where vanilla's pickup happens. Picked up earlier (its key or Pixl from elsewhere), it would skip
+    the scenes in between for good (4-2's hidden Door Key, with Fleep received, jumped to 146 past the
+    Ancient Clue and Fleep's join; 5-4's Card Key jumped to 211 past gn4_02's lock: user, 2026-11-27),
+    so then the step waits: raiseDeferred moves the chapter on once it reaches the step before.
+*/
 static EVT_DEFINE_USER_FUNC(ap_story_raise)
 {
     (void) isFirstCall;
     s32 value = spm::evtmgr_cmd::evtGetValue(evt, evt->pCurData[0]);
     s32 & story = spm::spmario::gp->gsw0;
-    if (story < value)
+    if (story == value - 1)
         story = value;
     return 2;
 }
@@ -219,8 +225,39 @@ static EVT_DEFINE_USER_FUNC(ap_check_step)
     return 2;
 }
 
+// Pickup steps that waited (ap_story_raise): a collected check's chapter moves on to its step once it
+// reaches the step before. Repeated, for a check with two steps in a row (5-3 Flint Cragley: 199, 200).
+static void raiseDeferred()
+{
+    bool moved = true;
+    while (moved)
+    {
+        moved = false;
+        for (auto & patch : sPatches)
+        {
+            if (patch.kind != RAISE)
+                continue;
+            auto & check = sChecks[patch.check];
+            if (spm::swdrv::swGet(check.flag) && story_progress::getChapterValue(check.chapter) == patch.value - 1)
+            {
+                story_progress::advanceChapter(check.chapter, patch.value);
+                moved = true;
+            }
+        }
+        for (auto & check : sFlagChecks)
+        {
+            if (spm::swdrv::swGet(check.flag) && story_progress::getChapterValue(check.chapter) == check.before - 1)
+            {
+                story_progress::advanceChapter(check.chapter, check.before);
+                moved = true;
+            }
+        }
+    }
+}
+
 void onMapChange()
 {
+    raiseDeferred();
     if (story_progress::getChapterValue(7) >= 354 && spm::swdrv::swGet(YELLOW_ORB_FLAG))
         spm::swdrv::swSet(AP_GSWF_YELLOW_ORB_POSTGAME);
     else

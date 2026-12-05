@@ -61,12 +61,13 @@ Items for other worlds show up as the Archipelago icon (grey for filler). Items 
   | Hold 1 to skip text | on | Holding 1 speeds through text |
   | Fast climbing | on | Ladders and vines twice as fast |
   | Fast elevators | on | Town elevators skip their waits; tower elevators go straight to the other floor |
-  | Skip cutscenes | on | Skips the opening, Merlon's scenes, the Count Bleck scenes between chapters and other story scenes without checks |
+  | Skip cutscenes | on | Skips the opening, Merlon's scenes, the Count Bleck scenes between chapters, the storybook intro and talking at the start of each section (the chapter title cards stay) and other story scenes without checks |
   | Cull far enemies | on | Pauses and hides enemies far off screen, so crowded rooms run smoothly |
   | Remove Squirps projectile limit | on | Squirps can fire more than 4 shots at once |
   | Hold 2 for rapid fire Squirps | on | Holding 2 keeps firing |
   | No ninjas in Sammer duels | on | Hides the ninjas in Sammer's Kingdom |
   | Highlight Dorguy answers | on | The right answers in 7-2's quizzes show in red |
+  | Death Link | off | When Mario dies, everyone else with Death Link dies too, and their deaths hit Mario for 999 damage. A new file starts with the YAML's `death_link` |
 
 - **Fast travel:** in the pause menu's Chapters tab, pick a section you've reached and press 2 to go there.
 - **Connection status:** while paused, the bottom left shows whether the client is connected.
@@ -83,13 +84,13 @@ Items for other worlds show up as the Archipelago icon (grey for filler). Items 
 - Gecko cheat codes can't be used with the patched game.
 
 ## Helpful tools
-- **Super Paper Mario Tracker** (in the Launcher): a map tracker. It needs pictures of the game's rooms, which aren't included (they're Nintendo's art); developers can render them from their own disc with `tools/maprender`.
+- **Super Paper Mario Tracker** (in the Launcher): a map tracker. The pictures of the game's rooms aren't included (they're Nintendo's art), so the first time it opens it draws them from your own extracted game, the folder you patched. That takes a few minutes and happens again only after an update. It remembers the folder from the Patcher, or asks for it once.
 - `SPM_helpful_tools_<version>.zip` has three small windows that read the game live from Dolphin:
-  - **SPM Tracker** (`client/tracker.py`): every location by level and room, checked or not. Add `--missing` to hide the checked ones.
-  - **SPM Coords** (`client/coords.py`): Mario's position, the room, and its unchecked locations.
-  - **SPM Archipelago Tools** (`client/ap_tools.py`): add or remove characters, Pixls and the Save Block, set coins, and swap key items between your slots and storage. This one writes to the game, so use it with care.
+  - **SPM Tracker** (`client/tracker.pyw`): every location by level and room, checked or not. Add `--missing` to hide the checked ones.
+  - **SPM Coords** (`client/coords.pyw`): Mario's position, the room, and its unchecked locations.
+  - **SPM Archipelago Tools** (`client/ap_tools.pyw`): add or remove characters, Pixls and the Save Block, set coins, and swap key items between your slots and storage. This one writes to the game, so use it with care.
 
-  They need [Python 3](https://www.python.org) and `py -3 -m pip install dolphin-memory-engine`. Start Dolphin with the game, then run one, for example `pyw -3 client\tracker.py --missing`. Keep the zip's folders as they are. Details are in its `README.txt`.
+  They need [Python 3](https://www.python.org) and `py -3 -m pip install dolphin-memory-engine`. Start Dolphin with the game, then run one, for example `pyw -3 client\tracker.pyw --missing`. Keep the zip's folders as they are. Details are in its `README.txt`.
 
 ## Reporting
 Please report what each location needs to reach, especially anything the logic gets wrong. Every check, with what the WIP logic says it needs, is in [`logic/checks.md`](logic/checks.md).
@@ -98,6 +99,7 @@ Please report what each location needs to reach, especially anything the logic g
 - **RetailScorpion**: design, testing and direction.
 - **Claude** (Anthropic): code. See the [AI usage disclosure](AI_DISCLOSURE.md).
 - **[Super Mario Wiki](https://www.mariowiki.com/Coin_Bag_(Mario_Party:_Star_Rush))**: the Progressive Wallet's icon, the Coin Bag from *Mario Party: Star Rush* ([File:CoinBag_MPSR.png](https://www.mariowiki.com/File:CoinBag_MPSR.png)), shrunk to 40x40.
+- **Sandro Pereira**: the Mario in the Launcher and window icon, from his [Paper Mario icon](https://www.softicons.com/game-icons/super-mario-icons-by-sandro-pereira/paper-mario-icon) (Super Mario Icons, on SoftIcons; free for non-commercial use).
 - **Gamtex font by FG Studios**: the "Options" lettering on the pause menu and file select buttons.
 - **[SeekyCt](https://github.com/SeekyCt)**, whose tools and research this is built on:
   - [spm-rel-loader](https://github.com/SeekyCt/spm-rel-loader) (GPLv3): loads the mod into the game. Its loader code is built into the patched `main.dol`.
@@ -111,7 +113,7 @@ Please report what each location needs to reach, especially anything the logic g
 - **[devkitPro](https://devkitpro.org)**: the PowerPC toolchain the mod is built with.
 
 ## License
-This project is open source under the **GNU General Public License v3** (see [`LICENSE`](LICENSE)), the same as spm-rel-loader and the `mod/` part of spm-headers, which it includes. You're free to use, change and share it, as long as what you share stays open source under the same license, with its source available.
+This project is open source under the **GNU General Public License v3** (see [`LICENSE`](LICENSE)), the same as spm-rel-loader and the `mod/` part of spm-headers, which it includes. You're free to use, change and share it, as long as what you share stays open source under the same license, with its source available. The exception is the Mario in the icon (`icon.png`, `icon.ico`): it's Sandro Pereira's, free for non-commercial use only, and not covered by the GPL.
 
 Super Paper Mario is © Nintendo / Intelligent Systems. This project contains no game files: you need your own copy of the game.
 

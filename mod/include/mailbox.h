@@ -23,7 +23,7 @@
 namespace mod::mailbox {
 
 #define MAILBOX_MAGIC "SPMAP_MAILBOX_v1"
-#define MAILBOX_VERSION 23
+#define MAILBOX_VERSION 24
 
 #define MAILBOX_RECV_SIZE 16  // items from the server waiting to be given
 #define MAILBOX_SENT_SIZE 32  // locations waiting to be read by the client
@@ -138,14 +138,22 @@ struct Mailbox
     // The seed and slot the client is connected to, as a number (never 0), written by the client while
     // it's in a slot; 0 = none. A file keeps the first one it sees, and won't play with another (save_lock)
 /* 0x1AC */ u32 seedId;
+
+    // Death Link (death_link): whether the loaded save has it on (its Options setting), how many times
+    // Mario has died with it on, and how many deaths the client has received from other players
+/* 0x1B0 */ u32 deathLinkOn;      // written by the mod
+/* 0x1B4 */ u32 deathsSent;       // written by the mod
+/* 0x1B8 */ u32 deathsReceived;   // written by the client
 };
-static_assert(sizeof(Mailbox) == 0x1B0);
+static_assert(sizeof(Mailbox) == 0x1BC);
 
 // seedFlags: 7-3's big cloud is there from the start (big_cloud_requires_peach_reunion off)
 #define SEED_FLAG_BIG_CLOUD_EARLY 0x1
 // seedFlags: the starting character, 0 Mario, 1 Peach, 2 Bowser, 3 Luigi (starting_character.h)
 // seedFlags: tattle checks are on (tattle_checks.h)
 #define SEED_FLAG_TATTLE_CHECKS 0x2
+// seedFlags: the YAML's death_link is on: a file new to the seed starts with Death Link on (death_link.h)
+#define SEED_FLAG_DEATH_LINK 0x4
 #define SEED_START_CHARACTER_SHIFT 8
 #define SEED_START_CHARACTER_MASK 0x3
 // seedFlags: progressive wallets (wallet.h): 0 off, 1 four wallets (99 to 999), 2 a fifth with no limit

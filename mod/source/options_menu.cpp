@@ -44,6 +44,7 @@ static const struct
     {"No ninjas in Sammer duels", true},
     {"Highlight Dorguy answers", true},
     {"Hold 2 for rapid fire Squirps", true},
+    {"Death Link", false},
 };
 
 // Each setting's help line (the help box under the list), in Option order
@@ -58,9 +59,10 @@ static const char * const sHelp[OPTION_COUNT] = {
     "Skip the story scenes the\nrandomizer can skip.",
     "Enemies far off screen pause and\nhide, so the game runs smoother.",
     "Squirps can have more than four\nshots out at once.",
-    "Hold 2 to keep Squirps firing.",
     "No ninjas in the Sammer duels.",
     "The Dorguys' right answers show\nin red.",
+    "Hold 2 to keep Squirps firing.",
+    "When you die, the other Death\nLink players die too, and back.",
 };
 static char sHelpKeys[OPTION_COUNT][24];
 
@@ -69,7 +71,7 @@ static const Option sOrder[OPTION_COUNT] = {OPTION_SKIP_CUTSCENES, OPTION_SKIP_T
                                             OPTION_FAST_ELEVATORS, OPTION_CULL_ENEMIES, OPTION_MUSIC_SHUFFLE,
                                             OPTION_FANFARE_SHUFFLE, OPTION_SFX_SHUFFLE, OPTION_LOW_HEALTH_SOUND,
                                             OPTION_SQUIRPS_SHOTS, OPTION_SQUIRPS_RAPID, OPTION_NO_SAMMER_NINJAS,
-                                            OPTION_DORGUY_ANSWERS};
+                                            OPTION_DORGUY_ANSWERS, OPTION_DEATH_LINK};
 #define FILE_SELECT_ROWS OPTION_COUNT
 #define PAUSE_ROWS OPTION_COUNT
 static const Option * const sPauseOrder = sOrder;
@@ -167,6 +169,12 @@ static bool isOn(u32 bits, Option option)
 bool get(Option option)
 {
     return isOn(savedBits(), option);
+}
+
+void set(Option option, bool on)
+{
+    if (get(option) != on)
+        setSavedBits(savedBits() ^ (1 << option));
 }
 
 static_assert(OPTION_COUNT <= 16, "the settings are two save bytes: a 17th needs a third");

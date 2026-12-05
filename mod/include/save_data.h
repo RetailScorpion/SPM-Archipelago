@@ -71,6 +71,15 @@ namespace mod::save_data {
 #define STARTING_DOORS_SAVED 0x80
 // Which seed and slot this file belongs to (save_lock): 4 bytes, high byte first, 0 = none yet
 #define AP_GSW_SEED_ID (AP_GSW_BASE + 138)
+// What the 4-2 old man's patched talk script (sp2_05, the Ancient Clue) switches on instead of the story
+// value (npc_story_fixes)
+#define AP_GSW_CLUE_STAGE (AP_GSW_BASE + 142)
+// 8-3's Dimentio chase is being replayed for a check missed in it: 1 while it runs, 0 otherwise
+// (story_progress)
+#define AP_GSW_CHASE_REPLAY (AP_GSW_BASE + 143)
+// Chapter 2's own value (at most 255), which 2-3's vault test in mi3_01 reads instead of the story value:
+// Dimentio's chase visits mi3_01 at Chapter 8's (npc_story_fixes)
+#define AP_GSW_VAULT_STORY (AP_GSW_BASE + 144)
 
 // The values of AP_GSW_PEACH_CHAIN, copied from vanilla's story values for the same steps:
 // 60 Peach lies unconscious in Flipside, 61 Saffron was asked for soup, 62 the Spicy Soup is
@@ -114,9 +123,19 @@ namespace mod::save_data {
 #define AP_GSWF_CRAG_LOCK (AP_GSWF_BASE + 1022)
 // 7-1's lock to Luigi's rooms (an1_03, Door Key 49) is open (npc_story_fixes)
 #define AP_GSWF_LUIGI_LOCK (AP_GSWF_BASE + 1023)
+// The other locks that used to follow the story value: opened, one flag each, in npc_story_fixes'
+// sStoryLocks order (from AP_GSWF_LOCK_BASE; the 5-3 and 7-2 locks keep the flags above)
+#define AP_GSWF_LOCK_BASE (AP_GSWF_BASE + 960)
+#define AP_GSWF_LOCK(n) (AP_GSWF_LOCK_BASE + (n))
+// This save's locks have been converted to their flags once (npc_story_fixes)
+#define AP_GSWF_LOCKS_CONVERTED (AP_GSWF_BASE + 959)
 // 7-4 an4_06: Chapter 7 is past 354 and the Yellow Orb's check is collected (check_stages sets it on
 // every map change; the room's post-game door script waits for it)
 #define AP_GSWF_YELLOW_ORB_POSTGAME (AP_GSWF_BASE + 958)
+// Peach's soup as key items (character_joins): the file's first Fire Burst went to key items, and
+// Saffron's first Spicy Soup did
+#define AP_GSWF_KEY_FIRE_BURST_GIVEN (AP_GSWF_BASE + 957)
+#define AP_GSWF_KEY_SOUP_GIVEN (AP_GSWF_BASE + 956)
 // Item spots that have no save flag of their own get one from here, in spot_flags' order
 #define AP_GSWF_LOC_BASE (AP_GSWF_BASE + 32)
 // Tattle checks: one flag per kind of enemy, in location_flags.h TATTLE_CARDS' order (tattle_checks.h)

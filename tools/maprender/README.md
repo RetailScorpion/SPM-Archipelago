@@ -77,7 +77,7 @@ the map folder once (`build/maps`) and opens the same window. The Launcher's own
 so it runs the window with the first Python on the computer (from `py -0p`) that has `pywebview` and
 `dolphin-memory-engine`. With none, it falls back to the browser (http://localhost:8765, like serve.py).
 
-For the live side panels (Coords: Mario's position, the map, its unchecked locations; Tracker: every level's checks, Pure Hearts held; and Mario's marker on the map), serve it with `py -3 -E tools/maprender/serve.py` and open http://localhost:8765/viewer.html. The server reads the game through Dolphin (`/game.json`, read only), like `client/coords.py` and `client/tracker.py`. Items, Coords and Tracker each have a button and share the column on the right.
+For the live side panels (Coords: Mario's position, the map, its unchecked locations; Tracker: every level's checks, Pure Hearts held; and Mario's marker on the map), serve it with `py -3 -E tools/maprender/serve.py` and open http://localhost:8765/viewer.html. The server reads the game through Dolphin (`/game.json`, read only), like `client/coords.pyw` and `client/tracker.pyw`. Items, Coords and Tracker each have a button and share the column on the right.
 
 Door and pipe positions come from their hit objects' bounding boxes. Door hit boxes often reach far
 above the door (so Mario can't jump past), so for doors only the bottom 7 model units are used.

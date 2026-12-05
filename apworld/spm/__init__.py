@@ -14,7 +14,7 @@ from BaseClasses import CollectionState, ItemClassification, Location, LocationP
 from Options import OptionError
 from Fill import fill_restrictive
 from worlds.AutoWorld import WebWorld, World
-from worlds.LauncherComponents import Component, Type, components, launch_subprocess
+from worlds.LauncherComponents import Component, Type, components, icon_paths, launch_subprocess
 
 from . import rules
 from .data import ID_BASE
@@ -81,9 +81,17 @@ def launch_tracker(*args):
     launch_subprocess(launch, name="SPMTracker", args=args)
 
 
-components.append(Component("Super Paper Mario Client", func=launch_client, component_type=Type.CLIENT))
-components.append(Component("Super Paper Mario Patcher", func=launch_patcher, component_type=Type.TOOL))
-components.append(Component("Super Paper Mario Tracker", func=launch_tracker, component_type=Type.TOOL))
+def launch_custom_music(*args):
+    from .custom_music.app import launch
+    launch_subprocess(launch, name="SPMCustomMusic", args=args)
+
+
+icon_paths["spm_icon"] = f"ap:{__name__}/icon.png"  # read from the APworld itself
+components.append(Component("Super Paper Mario Client", func=launch_client, component_type=Type.CLIENT, icon="spm_icon"))
+components.append(Component("Super Paper Mario Patcher", func=launch_patcher, component_type=Type.TOOL, icon="spm_icon"))
+components.append(Component("Super Paper Mario Tracker", func=launch_tracker, component_type=Type.TOOL, icon="spm_icon"))
+components.append(Component("Super Paper Mario Custom Music", func=launch_custom_music, component_type=Type.TOOL,
+                            icon="spm_icon"))
 
 
 # ---- The world ----
@@ -198,12 +206,10 @@ class SPMWorld(World):
                 chapters.remove(self.random.choice(sorted(chapters)))
             chapters.add(1)
         self.starting_chapters = sorted(chapters)
-        # When a requirement counts Pure Hearts, the starting doors' hearts are items to find too (with
-        # hearts shuffled; vanilla hearts have no spot for them). Those doors still start open
-        options = self.options
-        counts_hearts = (options.castle_requirement == options.castle_requirement.option_pure_hearts
-                         or options.final_requirement == options.final_requirement.option_pure_hearts)
-        self.starting_hearts_in_pool = bool(options.shuffle_pure_hearts) and counts_hearts
+        # With hearts shuffled, the starting doors' hearts are items to find too, whatever the endgame
+        # requirements (user, 2026-12-03). Those doors still start open. Vanilla hearts have no spot for
+        # them, so with shuffle_pure_hearts off they're held from the start
+        self.starting_hearts_in_pool = bool(self.options.shuffle_pure_hearts)
         self.sammer_gates = sammer_gates(self.random, self.options.sammer_duels.value)
 
     def has_location(self, location) -> bool:
@@ -259,8 +265,8 @@ class SPMWorld(World):
             else:
                 kept.append((location.name, location.category, item))
 
-        # Items added to the pool: the Pure Hearts of the chapters that start closed (unless they stay at
-        # their chapters' endings), and the Save Block if it's shuffled
+        # Items added to the pool: every chapter's Pure Heart (unless they stay at their chapters'
+        # endings), and the Save Block if it's shuffled
         added = []
         if self.options.shuffle_pure_hearts:
             added += [self.create_item(f"Pure Heart {n}") for n in TOWER_CHAPTERS
@@ -328,6 +334,7 @@ class SPMWorld(World):
                 "starting_chapters": self.starting_chapters,
                 "starting_character": self.starting_character,
                 "tattle_checks": bool(self.options.tattle_checks.value),
+                "death_link": bool(self.options.death_link.value),
                 "pit_tattles": bool(self.options.pit_tattles.value),
                 "afk_tattles": bool(self.options.afk_tattles.value),
                 "logic": self.options.logic.value,

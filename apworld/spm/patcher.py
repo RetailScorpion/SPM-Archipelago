@@ -12,6 +12,11 @@ APworld, say) applies the new version cleanly. It changes:
     read) and the title banner added
   - files/win/us/pause.tpl: the pause menu pictures, where the unused Maps button becomes Options
   - files/win/us/filesel.tpl: the file select pictures, with an Options button added (picture 32)
+  - files/sound/custom/00.brstm, 01.brstm, ...: the player's custom songs (added; the folder is
+    replaced each time), from the "Super Paper Mario Custom Songs" folder in the Archipelago folder,
+    for the Music shuffle setting (install_custom_songs, below)
+  - files/sound/customff/00.brstm, ...: the player's custom fanfares, from "Super Paper Mario Custom
+    Fanfares", for Shuffle fanfares (the same way)
 
 It uses only Python's standard library, so it runs inside the Archipelago Launcher. Dolphin then
 boots the game from sys/main.dol.
@@ -503,6 +508,87 @@ def patch_filesel(tpl_data: bytes, button: bytes) -> bytes:
     return out
 
 
+# ---- Custom songs ----
+
+# Songs made by the song converter (tools/song_converter.pyw) go on the disc as sound/custom/NN.brstm,
+# in name order; the mod counts them and mixes them into Music shuffle (mod/source/music_shuffle.cpp,
+# which plays at most MAX_CUSTOM_SONGS: MAX_CUSTOM there too).
+CUSTOM_SONGS_FOLDER = "Super Paper Mario Custom Songs"
+CUSTOM_ON_DISC = "files/sound/custom"
+MAX_CUSTOM_SONGS = 500  # (was 100; the user wanted more, 2026-12-01)
+# Custom fanfares (play once: their files' "loop" setting is off) go in sound/customff, for Shuffle
+# fanfares (MAX_CUSTOM_FANFARES in music_shuffle.cpp too)
+CUSTOM_FANFARES_FOLDER = "Super Paper Mario Custom Fanfares"
+CUSTOM_FANFARES_ON_DISC = "files/sound/customff"
+MAX_CUSTOM_FANFARES = 50
+# The game plays every song at half its file's rate, so the converter stores songs double speed
+# (32000 Hz marked as 64000). A file under this rate is a normal-speed one and would play at half
+# speed.
+MIN_SONG_RATE = 40000
+
+
+def check_song(data: bytes, fanfare: bool = False) -> str:
+    """Why a .brstm can't be used as a custom song (or fanfare), or "" if it can: it must be laid out like
+    the game's own songs (and the converter's): 2 channels, 1 track, DSP-ADPCM, 0x2000-byte blocks, double
+    speed; a song loops and a fanfare doesn't."""
+    if len(data) < 0x80 or data[:4] != b"RSTM" or data[4:6] != b"\xfe\xff":
+        return "not a BRSTM file"
+    head = struct.unpack_from(">I", data, 0x10)[0] + 8
+    if head + 0x40 > len(data):
+        return "a damaged BRSTM file"
+    info = head + struct.unpack_from(">I", data, head + 4)[0]
+    codec, loops, channels = data[info], data[info + 1], data[info + 2]
+    rate = struct.unpack_from(">H", data, info + 4)[0]
+    block = struct.unpack_from(">I", data, info + 0x18)[0]
+    tracks = data[head + struct.unpack_from(">I", data, head + 12)[0]]
+    if codec != 2 or channels != 2 or tracks != 1 or block != 0x2000:
+        return "not laid out like the game's songs (convert it with the song converter)"
+    if rate < MIN_SONG_RATE:
+        return "a normal-speed file, which the game would play at half speed (convert it with the song converter)"
+    if fanfare and loops:
+        return "a looping song, not a fanfare (add it as a fanfare to convert it as one)"
+    if not fanfare and not loops:
+        return "a fanfare, not a looping song (it belongs in the custom fanfares)"
+    return ""
+
+
+def install_custom_songs(root: str, folder: str, fanfare: bool = False) -> tuple[list, list]:
+    """Puts the .brstm files in `folder` on the disc in `root` as sound/custom/00.brstm, 01.brstm, ...
+    (or, for fanfares, sound/customff/...) in name order, replacing any there before. Returns (song names
+    used, [(file, why it was skipped)])."""
+    on_disc, most = (CUSTOM_FANFARES_ON_DISC, MAX_CUSTOM_FANFARES) if fanfare else (CUSTOM_ON_DISC, MAX_CUSTOM_SONGS)
+    kind = "fanfares" if fanfare else "songs"
+    target = os.path.join(root, *on_disc.split("/"))
+    if os.path.isdir(target):
+        shutil.rmtree(target)
+    names = []
+    if os.path.isdir(folder):
+        names = sorted((f for f in os.listdir(folder) if f.lower().endswith(".brstm")), key=str.lower)
+    used, skipped = [], []
+    for name in names:
+        if len(used) == most:
+            skipped.append((name, f"only {most} custom {kind} fit"))
+            continue
+        data = open(os.path.join(folder, name), "rb").read()
+        problem = check_song(data, fanfare)
+        if problem:
+            skipped.append((name, problem))
+            continue
+        os.makedirs(target, exist_ok=True)
+        with open(os.path.join(target, f"{len(used):02d}.brstm"), "wb") as f:
+            f.write(data)
+        used.append(os.path.splitext(name)[0])
+    return used, skipped
+
+
+def custom_songs_folder(fanfare: bool = False) -> str:
+    """The players' custom songs (or fanfares) folder, in the Archipelago folder (made if it isn't there)."""
+    import Utils
+    folder = Utils.user_path(CUSTOM_FANFARES_FOLDER if fanfare else CUSTOM_SONGS_FOLDER)
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
 # ---- The whole folder ----
 
 def find_game_folder(path: str) -> str:
@@ -542,7 +628,8 @@ def _read_clean(root: str, rel: str) -> bytes:
 
 
 def patch_folder(path: str) -> str:
-    """Patches an extracted disc in place. Returns the main.dol to boot."""
+    """Patches an extracted disc in place. Returns the main.dol to boot. (Custom songs are separate:
+    install_custom_songs.)"""
     root = find_game_folder(path)
     boot = open(os.path.join(root, "sys", "boot.bin"), "rb").read(8)
     if boot[:6] != GAME_ID or boot[7] != REVISION:
@@ -566,6 +653,34 @@ def patch_folder(path: str) -> str:
     return os.path.join(root, "sys", "main.dol")
 
 
+def patch_with_songs(path: str) -> str:
+    """Patches the extracted disc at `path` and puts the custom songs on it. Returns the "Done" message.
+    Raises PatchError or OSError."""
+    dol = patch_folder(path)
+    songs_folder = custom_songs_folder()
+    songs, skipped = install_custom_songs(find_game_folder(path), songs_folder)
+    fanfares, fanfares_skipped = install_custom_songs(find_game_folder(path), custom_songs_folder(True), True)
+    skipped += fanfares_skipped
+    try:  # the map tracker and the custom music window use this folder too, so they needn't ask for it
+        from . import local_settings
+        local_settings.remember(disc=find_game_folder(path))
+    except OSError:
+        pass
+    if songs:
+        song_text = f"{len(songs)} custom song(s) added for Music shuffle."
+    else:
+        song_text = (f"No custom songs (make some with Super Paper Mario Custom Music, in the Launcher; they go in "
+                     f"{songs_folder}).")
+    if fanfares:
+        song_text += f"\n{len(fanfares)} custom fanfare(s) added for Shuffle fanfares."
+    for name, why in skipped[:5]:
+        song_text += f"\nSkipped {name}: {why}."
+    if len(skipped) > 5:
+        song_text += f"\n({len(skipped) - 5} more skipped.)"
+    return (f"Done! You are now running version {apworld_version()}.\n\n{song_text}\n\n"
+            f"In Dolphin, open:\n{dol}\n\nThen start the Super Paper Mario Client and connect.")
+
+
 def launch_patcher(*args):
     """Launcher component: pick the extracted disc folder and patch it."""
     import Utils
@@ -573,10 +688,8 @@ def launch_patcher(*args):
     if not path:
         return
     try:
-        dol = patch_folder(path)
+        message = patch_with_songs(path)
     except (PatchError, OSError) as e:
         Utils.messagebox("Super Paper Mario Patcher", str(e), error=True)
         return
-    Utils.messagebox("Super Paper Mario Patcher",
-                     f"Done! You are now running version {apworld_version()}.\n\n"
-                     f"In Dolphin, open:\n{dol}\n\nThen start the Super Paper Mario Client and connect.")
+    Utils.messagebox("Super Paper Mario Patcher", message)

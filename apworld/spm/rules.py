@@ -50,6 +50,20 @@ PAST_8_1_NEEDS = ["Bowser"]
 # What the final battle needs as well: Slim (user, 2026-11-05: everything after 8-3's Dimentio fight)
 PAST_8_3_NEEDS = ["Slim"]
 
+# 8-3's Dimentio chase (ls3_12, story 400-403) sends Mario through earlier chapters' maps, and some of their
+# checks can be picked up on the way, chapter door or not (user, 2026-11-29). The chase area needs everything
+# that reaches 8-3's ls3_12, and Fleep. A location here also counts as reachable with the chase area and
+# these items; its usual route still works. (The chase is a one-time event in vanilla: the mod may need a
+# way to run it again, for checks missed the first time.)
+CHASE_START_ROOM = "ls3_12"
+CHASE_NEEDS = [["Fleep"]]
+CHASE_ROUTES = {
+    "2-3 Merlee's Mansion - Slim joins (mi3_01)": [[MARIO_ITEM, "Peach"], [MARIO_ITEM, "Luigi"]],
+    "2-3 Merlee's Mansion - Boo Card (mi3_01)": [[MARIO_ITEM, "Boomer"], [MARIO_ITEM, "Cudge"]],
+    "7-2 Underwhere Road - Dark Boo Card (an2_02)": [["Slim"]],
+    "1-1 Lineland Road - Goomba Card (he1_02)": [[MARIO_ITEM]],
+}
+
 # ---- In-level logic (mapped out by playing; DESIGN.md §4 "Known requirements") ----
 # A requirement is a list of alternatives, each a list of items that together meet it: [["Thoreau"],
 # ["Peach"]] is "Thoreau or Peach", [["Water Tablet", "Stone Tablet", "Fire Tablet"]] all three. An item
@@ -265,7 +279,8 @@ LOCATION_NEEDS = {
     "5-4 Floro Caverns - POW Block (gn4_09)": FLIPS_TO_3D,
     # ...and the Floro Sprout, found past gn4_10's card door (user, 2026-11-27). It isn't shuffled yet;
     # once it is, this needs the Floro Sprout instead of the Card Key, and the sprout's spot needs the Card Key
-    "5-4 Floro Caverns - Pure Heart 6 (gn4_16)": [[MARIO_ITEM, "Card Key"]],
+    # It also needs Thoreau or Luigi (user, 2026-11-29)
+    "5-4 Floro Caverns - Pure Heart 6 (gn4_16)": [[MARIO_ITEM, "Card Key", "Thoreau"], [MARIO_ITEM, "Card Key", "Luigi"]],
     # 5-4: Dottie's room (gn4_03) is reached from gn4_02 through its small door (Dottie) or its locked
     # door (Cave Key 34) (user, 2026-11-12)
     "5-4 Floro Caverns - Dottie joins (gn4_03)": [["Dottie"], [(CAVE_KEYS, 2)]],
@@ -318,8 +333,9 @@ LOCATION_NEEDS = {
     "2-1 Gloam Valley - Watchitt Card (mi1_07)": [["Boomer"]],
     # 4-4: the first Dimension Key's box (sp4_04/05) needs Mario (user, 2026-11-14)
     "4-4 The Whoa Zone - Dimension Key (sp4_04)": [[MARIO_ITEM]],
-    # 1-4: the Ruins Key in he4_05 needs Dottie or Thoreau (user, 2026-11-16)
-    "1-4 Yold Ruins - Ruins Key (he4_05)": [["Dottie"], ["Thoreau"]],
+    # 1-4: the Ruins Key in he4_05 needs Dottie or Thoreau (user, 2026-11-16), and Dottie only with
+    # Luigi (user, 2026-11-29)
+    "1-4 Yold Ruins - Ruins Key (he4_05)": [["Luigi", "Dottie"], ["Thoreau"]],
     # 5-1: Cooking Disk 6 in the first room needs Dottie (not Peach), and Mario as well (user, 2026-11-16)
     "5-1 Downtown of Crag - Cooking Disk 6 (gn1_01)": [["Dottie", MARIO_ITEM]],
     # 5-2: Cudge's stone takes the three tablets
@@ -332,8 +348,8 @@ LOCATION_NEEDS = {
     "7-2 Underwhere Road - Door Key (an2_03)": BEATS_BOWSER_7_2,
     # 7-3: Peach rejoins once the fruit is knocked off the trees: Thudley, Cudge (user, 2026-11-05) or Boomer (user, 2026-11-26)
     "7-3 Overthere Stair - Peach rejoins (an3_06)": KNOCKS_FRUIT,
-    # The Flipside Pit's floor 100: the Wracktail fight before Dashell needs Thoreau
-    "Pit of 100 Trials - Dashell joins (dan_30)": [["Thoreau"]],
+    # The Flipside Pit's floor 100: the Wracktail fight before Dashell needs Thoreau, or Luigi (user, 2026-11-29)
+    "Pit of 100 Trials - Dashell joins (dan_30)": [["Thoreau"], ["Luigi"]],
 }
 
 
@@ -460,6 +476,8 @@ SECTION_END_ROOMS = {
 # What a section's end needs beyond its room: 3-1's Star Block appears once Bowser's fight is won, and
 # the fight only starts once Boomer has blown up the castle (user, 2026-11-09)
 SECTION_END_NEEDS = {
+    # 1-1's Star Block (he1_05) is past the Fracktail fight, which needs Luigi or Thoreau (user, 2026-11-29)
+    "he1_05": [["Luigi"], ["Thoreau"]],
     "ta1_04": [["Boomer"]],
     # 2-1's Star Block (mi1_04): every Chapter 2 check after Boomer's join and 2-1's Door Key needs Boomer
     # (user, 2026-11-13), so 2-2 to 2-4 need him through this
@@ -536,11 +554,41 @@ def requirement_rule(world, kind_count: list[int]):
     return lambda state: hearts_held(state) >= count
 
 
+# ---- Rules described in words (the map tracker shows them on hovering a check: tracker_logic.py) ----
+
+def item_text(item) -> str:
+    """An item as a requirement reads it: "Peach", "Door Key (40) x2", "3 Fort Keys"."""
+    if isinstance(item, tuple) and isinstance(item[0], tuple):
+        return f"{item[1]} {item[0][0].rsplit(' (', 1)[0]}" + ("s" if item[1] > 1 else "")
+    if isinstance(item, tuple):
+        return f"{item[0]} x{item[1]}"
+    return item
+
+
+def alternatives_text(alternatives) -> str:
+    """[["Peach"], ["Luigi"]] -> "Peach or Luigi"; [["A", "B"]] -> "A + B"."""
+    return " or ".join(" + ".join(item_text(item) for item in items) or "nothing" for items in alternatives)
+
+
+def requirement_text(kind_count: list[int]) -> str:
+    kind, count = kind_count
+    return {ENDGAME_VANILLA: "Pure Heart 8", ENDGAME_OPEN: "nothing (always open)",
+            ENDGAME_CHAPTERS: f"{count} chapters open"}.get(kind, f"{count} Pure Hearts")
+
+
+def labelled(rule, text: str, parts: list | None = None):
+    """A rule (state -> bool) with its description: rule.text, and rule.parts when it stands for several
+    rules (the section before beatable: its own requirements, shown one by one)."""
+    rule.text, rule.parts = text, parts
+    return rule
+
+
 def set_rules(world) -> None:
     """Adds every rule to a player's world."""
     player = world.player
-    castle = requirement_rule(world, requirement(world.options.castle_requirement, world.options.castle_chapters,
-                                                 world.options.castle_hearts))
+    castle_kind = requirement(world.options.castle_requirement, world.options.castle_chapters,
+                              world.options.castle_hearts)
+    castle = labelled(requirement_rule(world, castle_kind), f"Castle Bleck's door: {requirement_text(castle_kind)}")
     final = requirement_rule(world, requirement(world.options.final_requirement, world.options.final_chapters,
                                                 world.options.final_hearts))
     # Starting as Mario, he's no item to find: requirements naming him are met from the start
@@ -559,6 +607,13 @@ def set_rules(world) -> None:
     flopside_needs = in_level(FLOPSIDE_NEEDS)
     def flopside(state) -> bool:
         return requirement_met(state, player, flopside_needs)
+    labelled(flopside, f"Getting to Flopside: {alternatives_text(flopside_needs)}")
+
+    def items_rule(alternatives, why=""):
+        """A rule needing one of the alternatives (already in_level), described by its items. One that's met from
+        the start (an alternative left empty: Mario, starting as him) has no description: nothing to show."""
+        text = "" if any(not items for items in alternatives) else             alternatives_text(alternatives) + (f" ({why})" if why else "")
+        return labelled(lambda state: requirement_met(state, player, alternatives), text)
 
     unknown = (set(LOCATION_NEEDS) | set(LOCATION_AFTER) | set(LOCATION_AFTER.values())) - {
         location.name for location in LOCATION_LIST}
@@ -572,47 +627,54 @@ def set_rules(world) -> None:
             needs.append(flopside)
         if chapter == 8:
             needs.append(castle)
-            needs.append(lambda state: state.has_all(CHAPTER_8_NEEDS, player))
+            needs.append(labelled(lambda state: state.has_all(CHAPTER_8_NEEDS, player),
+                                  f"{' + '.join(CHAPTER_8_NEEDS)} (Chapter 8)"))
             if past_8_1(name):
-                needs.append(lambda state: state.has_all(PAST_8_1_NEEDS, player))
+                needs.append(labelled(lambda state: state.has_all(PAST_8_1_NEEDS, player),
+                                      f"{' + '.join(PAST_8_1_NEEDS)} (past 8-1)"))
         elif chapter is not None:
             heart = heart_needed(chapter, world.starting_chapters)
             if heart:
-                needs.append(lambda state, heart=heart: state.has(heart, player))
+                needs.append(labelled(lambda state, heart=heart: state.has(heart, player),
+                                      f"{heart} (Chapter {chapter}'s door)"))
         if not wip:
             return needs
         after = LOCATION_AFTER.get(name)
         if after:
-            needs.append(lambda state, after=after: state.can_reach(after, "Location", player))
+            needs.append(labelled(lambda state, after=after: state.can_reach(after, "Location", player),
+                                  f"{after} reachable first"))
         # A section past the first: the one before it has to be beatable, its Star Block room reached
         # (that room's own needs, and so on back to the chapter's start)
         before = previous_section_end(room_of(name))
         if before is not None:
             end_needs = rules_for(room_as_location(before))
             if before in SECTION_END_NEEDS:
-                end_needs = end_needs + [lambda state, alternatives=in_level(SECTION_END_NEEDS[before]):
-                                         requirement_met(state, player, alternatives)]
-            needs.append(lambda state, end_needs=end_needs: all(need(state) for need in end_needs))
+                end_needs = end_needs + [items_rule(in_level(SECTION_END_NEEDS[before]), f"{before}'s Star Block")]
+            needs.append(labelled(lambda state, end_needs=end_needs: all(need(state) for need in end_needs),
+                                  f"The section before beaten (its Star Block, {before})", end_needs))
         if name in AFTER_BROBOT or any(prefix in name for prefix in AFTER_BROBOT_MAPS):
-            needs.append(lambda state: requirement_met(state, player, beats_brobot))
+            needs.append(items_rule(beats_brobot, "to beat Brobot L-type"))
         if name == PEACH_JOIN and not starts_as_mario:
             # (heart, extra items): Chapter 7's coins are past 7-1's pipe, so they also need Luigi (user,
             # 2026-11-13; Mario is already enough on his own)
             hearts = [(heart_needed(n, world.starting_chapters), ["Luigi"] if n == 7 else [])
                       for n in COIN_CHAPTERS]
-            needs.append(lambda state, hearts=hearts: state.has_any([FIRE_BURST_ITEM, MARIO_ITEM], player)
-                         or any((heart is None or state.has(heart, player)) and state.has_all(extra, player)
-                                for heart, extra in hearts))
+            coins = [f"Chapter {n} ({' + '.join(([heart] if heart else []) + extra) or 'open'})"
+                     for n, (heart, extra) in zip(COIN_CHAPTERS, hearts)]
+            needs.append(labelled(lambda state, hearts=hearts: state.has_any([FIRE_BURST_ITEM, MARIO_ITEM], player)
+                                  or any((heart is None or state.has(heart, player)) and state.has_all(extra, player)
+                                         for heart, extra in hearts),
+                                  f"{FIRE_BURST_ITEM} or {MARIO_ITEM}, or coins for one: " + ", ".join(coins)))
         if world.options.big_cloud_requires_peach_reunion and above_big_cloud(name):
-            needs.append(lambda state: requirement_met(state, player, KNOCKS_FRUIT))
+            needs.append(items_rule(KNOCKS_FRUIT, "a Red Apple for 7-3's big cloud"))
         for alternatives in location_requirements(name):
             if alternatives is BEATS_BOWSER_7_2 and bowser_with_items:
                 continue
-            needs.append(lambda state, alternatives=in_level(alternatives): requirement_met(state, player, alternatives))
+            needs.append(items_rule(in_level(alternatives)))
         if room_of(name).startswith(UNDERWHERE_SIDE_ROOMS):
             needs.append(underwhere_side)
         if wip and wallets and name in NEEDS_100_COIN_WALLET:
-            needs.append(lambda state: state.has(WALLET_ITEM, player))
+            needs.append(labelled(lambda state: state.has(WALLET_ITEM, player), WALLET_ITEM))
         return needs
 
     # The Underwhere's side lock (an1_03, to Luigi's rooms) takes a key the main-line locks haven't: with
@@ -627,11 +689,29 @@ def set_rules(world) -> None:
                 break
             spent += 1
         return keys > spent
+    labelled(underwhere_side, "A Door Key left for the Underwhere's side lock (an1_03), after the main-line locks")
+
+    # Dimentio's chase: reaching its start room (rules_for its room, so Chapter 8's door, party and keys)
+    chase_needs = (rules_for(room_as_location(CHASE_START_ROOM))
+                   + [items_rule(in_level(CHASE_NEEDS), "for Dimentio's chase")]) if wip else []
 
     for location in LOCATION_LIST:
         if location.kind == "tattle":
             continue
-        for need in rules_for(location.name):
+        needs = rules_for(location.name)
+        if wip and location.name in CHASE_ROUTES:
+            # Either its usual route, or the chase with the items it needs there: one rule (add_rule ANDs)
+            chase_items = items_rule(in_level(CHASE_ROUTES[location.name]), "in Dimentio's chase")
+            route = labelled(lambda state, needs=needs: all(need(state) for need in needs),
+                             "Its usual route", needs)
+            chase = labelled(lambda state, chase_items=chase_items: chase_items(state)
+                             and all(need(state) for need in chase_needs),
+                             f"Or 8-3's Dimentio chase ({CHASE_START_ROOM}) reached", chase_needs + [chase_items])
+            add_rule(world.get_location(location.name),
+                     labelled(lambda state, route=route, chase=chase: route(state) or chase(state),
+                              "Its usual route, or 8-3's Dimentio chase", [route, chase]))
+            continue
+        for need in needs:
             add_rule(world.get_location(location.name), need)
 
     # Tattle checks: Tatl, and any room the enemy is in reachable (each room checked as if it held a
@@ -646,10 +726,13 @@ def set_rules(world) -> None:
             rooms = [rules_for(room_as_location(room)) for room in places]
             extra = TATTLE_NEEDS.get(location.name) if wip else None
             if extra:
-                extra_need = lambda state, alternatives=in_level(extra): requirement_met(state, player, alternatives)
+                extra_need = items_rule(in_level(extra), "to find this enemy")
                 rooms = [needs + [extra_need] for needs in rooms]
-            add_rule(world.get_location(location.name), lambda state, rooms=rooms: state.has(TATL_ITEM, player)
-                     and any(all(need(state) for need in needs) for needs in rooms))
+            rule = labelled(lambda state, rooms=rooms: state.has(TATL_ITEM, player)
+                            and any(all(need(state) for need in needs) for needs in rooms),
+                            f"{TATL_ITEM}, and one of the enemy's rooms reachable")
+            rule.tattle_rooms = list(zip(places, rooms))  # (room, its rules), for the tracker's description
+            add_rule(world.get_location(location.name), rule)
     add_rule(world.get_location(VICTORY_LOCATION), lambda state: flopside(state) and castle(state) and final(state)
              and state.has_all(CHAPTER_8_NEEDS + PAST_8_1_NEEDS + PAST_8_3_NEEDS, player)
              # the throne room (ls4_11) is past all seven Castle Bleck locks

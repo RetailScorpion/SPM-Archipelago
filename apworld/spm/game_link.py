@@ -18,7 +18,7 @@ import dolphin_memory_engine as dme
 # ---- The mailbox's layout (mod/include/mailbox.h) ----
 
 MAGIC = b"SPMAP_MAILBOX_v1"  # the text the client searches memory for
-VERSION = 23                 # the mod and client must agree on this
+VERSION = 24                 # the mod and client must agree on this
 RECV_SIZE = 16               # items waiting to be given
 SENT_SIZE = 32               # locations waiting (developer tools only)
 HINT_SIZE = 8                # hint requests waiting (item_tattles)
@@ -67,6 +67,10 @@ OFF_HINT_FLAGS = 0x19C  # HINT_SIZE halfwords: save flags of locations to hint
 OFF_SEED_ID = 0x1AC  # the client's seed and slot as a number (save_lock)
 SEED_FLAG_BIG_CLOUD_EARLY = 0x1  # mailbox.h SEED_FLAG_BIG_CLOUD_EARLY
 SEED_FLAG_TATTLE_CHECKS = 0x2  # mailbox.h SEED_FLAG_TATTLE_CHECKS
+SEED_FLAG_DEATH_LINK = 0x4  # mailbox.h SEED_FLAG_DEATH_LINK: new files start with Death Link on
+OFF_DEATH_LINK_ON = 0x1B0      # the loaded save has Death Link on (death_link)
+OFF_DEATHS_SENT = 0x1B4        # Mario's deaths with it on, counted by the mod
+OFF_DEATHS_RECEIVED = 0x1B8    # other players' deaths, counted by the client
 SEED_WALLET_SHIFT = 12  # mailbox.h SEED_WALLET_SHIFT: progressive_wallet's value (0-2)
 SEED_START_CHARACTER_SHIFT = 8  # mailbox.h: the starting character, bits 8-9
 GIFT_FLAG_BASE = 7168 + 16  # the first story gift's save flag (save_data.h AP_GSWF_GIFT_BASE)
@@ -365,6 +369,18 @@ class Mailbox:
     def save_seed_id(self) -> int:
         """Which seed and slot the loaded save belongs to (0 = none yet)."""
         return struct.unpack(">I", dme.read_bytes(dme.read_word(GP_PTR) + GSW_OFFSET + SEED_ID_GSW, 4))[0]
+
+    def death_link_on(self) -> bool:
+        """Whether the loaded save has Death Link on (its Options setting)."""
+        return dme.read_word(self.addr + OFF_DEATH_LINK_ON) != 0
+
+    def deaths_sent(self) -> int:
+        """How many times Mario has died with Death Link on since the game started."""
+        return dme.read_word(self.addr + OFF_DEATHS_SENT)
+
+    def add_death_received(self):
+        """Another player died: the mod hits Mario for 999 (if the save has Death Link on)."""
+        dme.write_word(self.addr + OFF_DEATHS_RECEIVED, (dme.read_word(self.addr + OFF_DEATHS_RECEIVED) + 1) & 0xFFFFFFFF)
 
     def poll_hints(self) -> list[int]:
         """Save flags of locations to hint (Tippi tattled their Archipelago item) since the last call,

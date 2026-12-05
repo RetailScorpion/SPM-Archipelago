@@ -7,7 +7,7 @@ name used in the YAML.
 
 from dataclasses import dataclass
 
-from Options import Choice, DefaultOnToggle, OptionSet, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DeathLink, DefaultOnToggle, OptionSet, PerGameCommonOptions, Range, Toggle
 
 
 class Logic(Choice):
@@ -197,8 +197,8 @@ class SaveBlock(Choice):
 
 class ShufflePureHearts(DefaultOnToggle):
     """The Pure Heart each of Chapters 1-7 ends with is a location.
-    On: the hearts for the chapters that start closed are anywhere in the multiworld, and those
-    locations can hold anything.
+    On: every chapter's heart is anywhere in the multiworld, and those locations can hold anything.
+    The starting doors still start open, but their hearts are items to find too.
     Off: each chapter's ending gives its vanilla heart (Chapter 1 gives Pure Heart 2, and so on), and
     Chapter 1 is always open at the start, so every chapter can be reached in order."""
     display_name = "Shuffle Pure Hearts"
@@ -209,8 +209,8 @@ class CastleRequirement(Choice):
     pure_heart_8: Pure Heart 8, as in vanilla (it's found in the item pool, or at Chapter 7's end with
     shuffle_pure_hearts off).
     chapters: castle_chapters of Chapters 1-7 finished.
-    pure_hearts: castle_hearts Pure Hearts (the starting doors' hearts count, unless shuffle_pure_hearts
-    puts them in the pool).
+    pure_hearts: castle_hearts Pure Hearts (with shuffle_pure_hearts off, the starting doors' hearts
+    count; with it on, they're in the pool like the others).
     always_open: open from the start."""
     display_name = "Castle Requirement"
     option_pure_heart_8 = 0
@@ -242,7 +242,7 @@ class FinalRequirement(Choice):
     says what's left; once you meet this, you get the Throne Room Key that opens it.
     pure_heart_8: Pure Heart 8.
     chapters: final_chapters of Chapters 1-7 finished.
-    pure_hearts: final_hearts Pure Hearts (the ones you start with count)."""
+    pure_hearts: final_hearts Pure Hearts (counted as for castle_requirement)."""
     display_name = "Final Requirement"
     option_pure_heart_8 = 0
     alias_vanilla = 0
@@ -307,6 +307,12 @@ class SammerDuels(Range):
     default = 25
 
 
+class SPMDeathLink(DeathLink):
+    """When you die, everyone else with Death Link dies too, and the other way round. It's a setting in
+    the game's Options window, so it can be switched for each file; this only decides whether a new file
+    starts with it on."""
+
+
 @dataclass
 class SPMOptions(PerGameCommonOptions):
     logic: Logic
@@ -339,3 +345,4 @@ class SPMOptions(PerGameCommonOptions):
     bowser_with_items: BowserWithItems
     sammer_duels: SammerDuels
     big_cloud_requires_peach_reunion: BigCloudRequiresPeachReunion
+    death_link: SPMDeathLink

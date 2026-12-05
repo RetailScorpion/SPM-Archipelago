@@ -37,11 +37,15 @@ enum Option
     OPTION_NO_SAMMER_NINJAS,  // ninjas hidden and frozen in Sammer's Kingdom (sammer_ninjas)
     OPTION_DORGUY_ANSWERS,    // the Dorguys' right quiz answers in red (dorguy_answers)
     OPTION_SQUIRPS_RAPID,     // holding 2 keeps Squirps firing (squirps_shots)
+    OPTION_DEATH_LINK,        // deaths are shared with the other Death Link players (death_link)
     OPTION_COUNT
 };
 
 // Whether a setting is on for the loaded save.
 bool get(Option option);
+
+// Turns a setting on or off for the loaded save.
+void set(Option option, bool on);
 
 // Remembers the loaded save's settings, for the next new file. Call on map changes with a save loaded.
 void remember();

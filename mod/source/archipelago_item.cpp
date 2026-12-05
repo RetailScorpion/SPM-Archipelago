@@ -152,8 +152,10 @@ static s32 evtMobjThakoHook(spm::evtmgr::EvtEntry * evt, bool isFirstCall)
     return evtMobjThakoReal(evt, isFirstCall);
 }
 
-// The names of the nearest unopened chest within range whose location is listed, or nullptr.
-static const LocName * nearestChest(const wii::mtx::Vec3 & at)
+// The names of the nearest unopened chest within range whose location is listed and that gives this
+// item, or nullptr. (Only the chest's own item: 1-4's Autograph, given in he4_11 near a chest holding a
+// trap, became that trap: user, 2026-11-30.)
+static const LocName * nearestChest(const wii::mtx::Vec3 & at, s32 item)
 {
     const LocName * best = nullptr;
     f32 bestDistance = CHEST_ITEM_RANGE * CHEST_ITEM_RANGE;
@@ -161,7 +163,7 @@ static const LocName * nearestChest(const wii::mtx::Vec3 & at)
     {
         const Chest & chest = sChests[i];
         const LocName * loc = findLocation(chest.flag);
-        if (loc == nullptr || spm::swdrv::swGet(chest.flag))
+        if (loc == nullptr || chest.item != item || spm::swdrv::swGet(chest.flag))
             continue;
         f32 dx = chest.x - at.x, dy = chest.y - at.y, dz = chest.z - at.z;
         f32 distance = dx * dx + dy * dy + dz * dz;  // squared: no square root needed to compare
@@ -248,7 +250,7 @@ const LocName * locationOf(const spm::itemdrv::ItemEntry * item)
         return isOffline(flag) ? &sOffline : findLocation(flag);
     if (offlineChestNear(item->position))
         return &sOffline;
-    return nearestChest(item->position);
+    return nearestChest(item->position, item->type);
 }
 
 // ---- Traps ----
@@ -344,7 +346,7 @@ static spm::itemdrv::ItemEntry * itemEntryHook(const char * name, s32 type, s32 
     if (ownFlag ? isOffline(flag) : offlineChestNear(at))
         loc = &sOffline;
     else
-        loc = ownFlag ? findLocation(flag) : nearestChest(at);
+        loc = ownFlag ? findLocation(flag) : nearestChest(at, type);
     if (loc == nullptr)
         loc = sCurrent;
 
@@ -407,7 +409,7 @@ static void startItemGet(spm::itemdrv::ItemEntry * item)
         sCurrent = &sOffline;
     else if (sCurrent == &sPlaceholder)
     {
-        if (const LocName * loc = nearestChest(item->position))
+        if (const LocName * loc = nearestChest(item->position, item->type))
             sCurrent = loc;
     }
 

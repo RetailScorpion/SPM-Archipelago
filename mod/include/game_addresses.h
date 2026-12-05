@@ -82,6 +82,10 @@ extern spm::spmario_snd::BgmPlayer spsndBgmPlayers[3];
 // Turns a music player's volume back up (fade in milliseconds) after it was turned down for a jingle
 s32 bgm_volume_restore(s32 player, s32 fadeMsec);
 
+// Un-pauses a music player (fade in milliseconds) that a cutscene paused, e.g. for a jingle; and pauses one
+s32 bgm_resume(s32 player, s32 fadeMsec);
+s32 bgm_pause(s32 player, s32 fadeMsec);
+
 // One entry of the sound effect list
 struct SfxEntry
 {
@@ -152,6 +156,9 @@ extern u32 fleep_motion_pixl_id_load[];
 extern u32 fleep_end_pixl_id_load[];
 // Changes a Pixl's animation (by name; the Pixl's display sets it)
 void fairy_change_anim(void * fairy, const char * anim);
+
+// Fleep's motion, stage 0: "bl marioCheck3d", whose yes flips Mario back to 2D before the pointer
+extern u32 fleep_motion_check_3d[];
 
 // A Pixl's work by its id, or nullptr if there's none
 void * fairy_work_by_id(s32 id);

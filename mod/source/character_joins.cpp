@@ -3,6 +3,7 @@
 #include <spm/evt_mario.h>
 #include <spm/evt_npc.h>
 #include <spm/evt_shop.h>
+#include <spm/evt_sub.h>
 #include <spm/evtmgr_cmd.h>
 #include <spm/mario_pouch.h>
 #include <spm/swdrv.h>
@@ -30,6 +31,7 @@ using namespace mod::script_patching;
 #define CHARACTER_ITEM_BASE 216
 
 #define ITEM_SPICY_SOUP 165
+#define ITEM_FIRE_BURST 65
 #define NPC_PROPERTY_TALK 9  // evt_npc_set_property: the script that runs when Mario talks to the NPC
 
 // A story value past every real one, for patches that should always pass
@@ -267,6 +269,151 @@ EVT_BEGIN(ap_peach_soup_evt)
     RETURN()
 EVT_END()
 
+// ---- Peach's soup as key items (character_joins.h) ----
+
+// Whether Peach's chain is still waiting on her soup.
+static bool chainOpen()
+{
+    return !spm::swdrv::swGet(AP_GSWF_GIFT(story_gifts::GIFT_PEACH))
+        && save_data::getGswByte(AP_GSW_PEACH_CHAIN) < PEACH_CHAIN_DONE;
+}
+
+static bool hasKeyItem(s32 itemId)
+{
+    for (u16 held : spm::mario_pouch::pouchGetPtr()->keyItem)
+        if (held == itemId)
+            return true;
+    return false;
+}
+
+// Puts an item in the first free key item slot. False if all are full.
+static bool addKeyItem(s32 itemId)
+{
+    for (u16 & slot : spm::mario_pouch::pouchGetPtr()->keyItem)
+    {
+        if (slot == 0)
+        {
+            slot = static_cast<u16>(itemId);
+            return true;
+        }
+    }
+    return false;
+}
+
+// Takes an item out of key items, closing the gap. False if it isn't there.
+static bool removeKeyItem(s32 itemId)
+{
+    u16 * slots = spm::mario_pouch::pouchGetPtr()->keyItem;
+    for (s32 i = 0; i < POUCH_KEY_ITEM_MAX; i++)
+    {
+        if (slots[i] != itemId)
+            continue;
+        for (s32 j = i; j < POUCH_KEY_ITEM_MAX - 1; j++)
+            slots[j] = slots[j + 1];
+        slots[POUCH_KEY_ITEM_MAX - 1] = 0;
+        return true;
+    }
+    return false;
+}
+
+/*
+    Once Peach is awake, a Fire Burst or Spicy Soup still in key items moves to the item bag (user,
+    2026-12-03: none should be left stuck there, e.g. her soup came from elsewhere and the key Fire Burst
+    was never cooked). Only one of each is ever a key item (their save flags); with the bag full, it
+    waits for the next map change.
+*/
+static void releaseKeyItems()
+{
+    if (chainOpen())
+        return;
+    static const s32 sItems[] = {ITEM_FIRE_BURST, ITEM_SPICY_SOUP};
+    for (s32 itemId : sItems)
+    {
+        if (!hasKeyItem(itemId))
+            continue;
+        for (u16 & slot : spm::mario_pouch::pouchGetPtr()->useItem)
+        {
+            if (slot != 0)
+                continue;
+            slot = static_cast<u16>(itemId);
+            removeKeyItem(itemId);
+            wii::os::OSReport("[spmap] joins: Peach is awake, key item %d moved to the bag\n", itemId);
+            break;
+        }
+    }
+}
+
+// Saffron is cooking the key Fire Burst: the soup she hands over goes to key items
+static bool sCookingKeyBurst = false;
+
+bool keepAsKeyItem(s32 itemId)
+{
+    if (game_mode::vanilla())
+        return false;
+    s32 flag;
+    if (itemId == ITEM_FIRE_BURST && chainOpen())
+        flag = AP_GSWF_KEY_FIRE_BURST_GIVEN;
+    else if (itemId == ITEM_SPICY_SOUP && sCookingKeyBurst)
+        flag = AP_GSWF_KEY_SOUP_GIVEN;
+    else
+        return false;
+    if (itemId == ITEM_SPICY_SOUP)
+        sCookingKeyBurst = false;
+    if (spm::swdrv::swGet(flag) || !addKeyItem(itemId))
+        return false;
+    spm::swdrv::swSet(flag);
+    wii::os::OSReport("[spmap] joins: item %d kept as a key item for Peach\n", itemId);
+    return true;
+}
+
+// The game's "has this item" test (Saffron's and Peach's scripts use it): a Fire Burst or Spicy Soup
+// in key items counts
+static bool (*pouchCheckHaveItemReal)(s32 itemId);
+static bool pouchCheckHaveItemHook(s32 itemId)
+{
+    if (pouchCheckHaveItemReal(itemId))
+        return true;
+    return (itemId == ITEM_FIRE_BURST || itemId == ITEM_SPICY_SOUP) && hasKeyItem(itemId);
+}
+
+// Giving Peach her soup takes the key one first
+static void (*pouchRemoveItemReal)(s32 itemId);
+static void pouchRemoveItemHook(s32 itemId)
+{
+    if (itemId == ITEM_SPICY_SOUP && removeKeyItem(itemId))
+        return;
+    pouchRemoveItemReal(itemId);
+}
+
+#define KEY_SLOT -1  // the "slot" Saffron's menu hook picks: the key Fire Burst
+
+// Saffron's item menu: during Peach's chain, with the key Fire Burst held, she takes it without asking
+static s32 (*itemSelectMenuReal)(spm::evtmgr::EvtEntry * evt, bool isFirstCall);
+static s32 itemSelectMenuHook(spm::evtmgr::EvtEntry * evt, bool isFirstCall)
+{
+    s32 chain = save_data::getGswByte(AP_GSW_PEACH_CHAIN);
+    if (evt->scriptStart != spm::evt_shop::saffronCookingScript || chain < PEACH_CHAIN_START + 1
+        || chain >= PEACH_CHAIN_DONE || !chainOpen() || !hasKeyItem(ITEM_FIRE_BURST))
+        return itemSelectMenuReal(evt, isFirstCall);
+    spm::evtmgr_cmd::evtSetValue(evt, evt->pCurData[2], ITEM_FIRE_BURST);
+    spm::evtmgr_cmd::evtSetValue(evt, evt->pCurData[3], KEY_SLOT);
+    return 2;
+}
+
+// Saffron taking the chosen item: the key Fire Burst comes out of key items
+static void (*pouchRemoveItemIdxReal)(s32 itemId, s32 idx);
+static void pouchRemoveItemIdxHook(s32 itemId, s32 idx)
+{
+    if (itemId == ITEM_FIRE_BURST && idx == KEY_SLOT)
+    {
+        removeKeyItem(ITEM_FIRE_BURST);
+        sCookingKeyBurst = true;
+        wii::os::OSReport("[spmap] joins: Saffron cooks the key Fire Burst\n");
+        return;
+    }
+    pouchRemoveItemIdxReal(itemId, idx);
+}
+
 // ---- Applying the patches ----
 
 // The vanilla script at relF offset `offset`, as a script command would refer to it.
@@ -368,6 +515,10 @@ static void applyPatch(const Patch & p, EvtScriptCode * at)
 
 void init()
 {
+    pouchCheckHaveItemReal = game_mode::hook(spm::mario_pouch::pouchCheckHaveItem, pouchCheckHaveItemHook);
+    pouchRemoveItemReal = game_mode::hook(spm::mario_pouch::pouchRemoveItem, pouchRemoveItemHook);
+    pouchRemoveItemIdxReal = game_mode::hook(spm::mario_pouch::pouchRemoveItemIdx, pouchRemoveItemIdxHook);
+    itemSelectMenuReal = game_mode::hook(spm::evt_sub::evt_sub_item_select_menu, itemSelectMenuHook);
     for (auto & p : sPatches)
         applyPatch(p, relfScript(p.offset));
     EvtScriptCode * saffron = const_cast<EvtScriptCode *>(spm::evt_shop::saffronCookingScript);
@@ -409,6 +560,8 @@ void onMapChange()
     // from anywhere works
     bool sceneDue = chain > PEACH_CHAIN_START && chain < PEACH_CHAIN_DONE;
     save_data::setGswByte(AP_GSW_PEACH_SCENE, sceneDue ? PEACH_SCENE_ON : 0);
+
+    releaseKeyItems();
 }
 
 }

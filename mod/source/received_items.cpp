@@ -15,6 +15,7 @@
 #include "pixl_joins.h"
 #include "pure_hearts.h"
 #include "starting_character.h"
+#include "character_joins.h"
 #include "received_items.h"
 #include "save_data.h"
 #include "wallet.h"
@@ -276,6 +277,7 @@ static bool isPixl(s32 itemId)
       - the Archipelago item never goes into the inventory
       - a grouped key goes in as its chapter's key (key_groups)
       - a key item with all 32 slots full goes to storage instead
+      - the first Fire Burst, and Saffron's first Spicy Soup, go to key items (character_joins)
       - a first Pixl gets selected (the game's function doesn't select it)
       - Mario joining any way (his item found in a level, not only delivered) counts as held
 */
@@ -294,6 +296,8 @@ static bool pouchAddItemHook(s32 itemId)
     }
 
     if (itemId == archipelago_item::AP_ITEM_ID)
+        return true;
+    if (character_joins::keepAsKeyItem(itemId))
         return true;
     itemId = key_groups::canonical(itemId);  // a grouped key becomes its chapter's key
     if (isKeyItem(itemId) && key_item_storage::keyItemsFull() && key_item_storage::store(itemId))

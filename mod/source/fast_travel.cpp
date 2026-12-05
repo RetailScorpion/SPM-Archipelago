@@ -18,6 +18,7 @@
 #include "game_mode.h"
 #include "pause_chapters.h"
 #include "save_data.h"
+#include "story_progress.h"
 
 namespace mod::fast_travel {
 
@@ -267,6 +268,7 @@ void tick()
     }
     spm::spmario::gp->flags |= GP_KEEP_GEAR_FLAG;
     sArrivalMap = sChapter == SPACE_CHAPTER ? nullptr : to.map;
+    story_progress::leaveAsFromHub();  // arrive as through Flipside Tower's door
     spm::seqdrv::seqSetSeq(spm::seqdrv::SEQ_MAPCHANGE, to.map, to.entrance);
 }
 

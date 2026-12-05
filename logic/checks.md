@@ -15,7 +15,7 @@ If you find a check that needs something not listed here, please report it.
 |---|---|---|
 | Squiglet Card (he1_01) | Squiglet | - |
 | Fire Burst (he1_01) | Fire Burst | Mario |
-| Goomba Card (he1_02) | Goomba | Mario; Mario |
+| Goomba Card (he1_02) | Goomba | Mario; Mario; OR 8-3's Dimentio chase (ls3_12 reached, Fleep) with Mario |
 | Shroom Shake (he1_03) | Shroom Shake | - |
 | Koopa Troopa Card (he1_05) | Koopa Troopa | Mario; Mario |
 | Shell Shock (he1_06) | Shell Shock | Mario |
@@ -47,7 +47,7 @@ If you find a check that needs something not listed here, please report it.
 | Buzzy Beetle Card (he4_07) | Buzzy Beetle | Mario; (Thoreau or Peach); Ruins Key; 2 x Ruins Key; the previous section beaten (he3_08) |
 | Pure Heart 2 (he4_11) | 1002 | Mario; (Thoreau or Peach); Ruins Key; 2 x Ruins Key; 3 x Ruins Key; the previous section beaten (he3_08) |
 | Ruins Key (he4_04) | Ruins Key | Mario; (Thoreau or Peach); the previous section beaten (he3_08) |
-| Ruins Key (he4_05) | Ruins Key | Mario; (Thoreau or Peach); Ruins Key; (Dottie or Thoreau); the previous section beaten (he3_08) |
+| Ruins Key (he4_05) | Ruins Key | Mario; (Thoreau or Peach); Ruins Key; (Luigi + Dottie or Thoreau); the previous section beaten (he3_08) |
 | Ruins Key (he4_07) | Ruins Key | Mario; (Thoreau or Peach); Ruins Key; 2 x Ruins Key; the previous section beaten (he3_08) |
 
 ## 2-1 Gloam Valley
@@ -72,8 +72,8 @@ If you find a check that needs something not listed here, please report it.
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Slim joins (mi3_01) | Slim | Peach; Door Key (17); the previous section beaten (mi2_08) |
-| Boo Card (mi3_01) | Boo | Peach; Door Key (17); the previous section beaten (mi2_08) |
+| Slim joins (mi3_01) | Slim | Peach; Door Key (17); the previous section beaten (mi2_08); OR 8-3's Dimentio chase (ls3_12 reached, Fleep) with Mario + Peach or Mario + Luigi |
+| Boo Card (mi3_01) | Boo | Peach; Door Key (17); the previous section beaten (mi2_08); OR 8-3's Dimentio chase (ls3_12 reached, Fleep) with Mario + Boomer or Mario + Cudge |
 
 ## 2-4 Merlee's Basement
 
@@ -181,7 +181,7 @@ If you find a check that needs something not listed here, please report it.
 | Dottie joins (gn4_03) | Dottie | (Peach or Luigi); Cudge; (Dottie or 2 of Cave Key (33)/Cave Key (34)); the previous section beaten (gn3_09) |
 | POW Block (gn4_09) | POW Block | (Peach or Luigi); Cudge; Mario; the previous section beaten (gn3_09) |
 | Floro Cragnien Card (gn4_12) | Floro Cragnien | (Peach or Luigi); Cudge; Card Key; the previous section beaten (gn3_09) |
-| Pure Heart 6 (gn4_16) | 1006 | (Peach or Luigi); Cudge; Mario + Card Key; the previous section beaten (gn3_09) |
+| Pure Heart 6 (gn4_16) | 1006 | (Peach or Luigi); Cudge; (Mario + Card Key + Thoreau or Mario + Card Key + Luigi); the previous section beaten (gn3_09) |
 | Cave Key (gn4_07) | Cave Key | (Peach or Luigi); Cudge; Mario; the previous section beaten (gn3_09) |
 | Card Key (gn4_10) | Card Key | (Peach or Luigi); Cudge; Dottie; the previous section beaten (gn3_09) |
 
@@ -218,7 +218,7 @@ If you find a check that needs something not listed here, please report it.
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Dark Boo Card (an2_02) | Dark Boo | the previous section beaten (an1_05) |
+| Dark Boo Card (an2_02) | Dark Boo | the previous section beaten (an1_05); OR 8-3's Dimentio chase (ls3_12 reached, Fleep) with Slim |
 | Bowser rejoins (an2_04) | Ultra Shroom Shake | (Carrie or Boomer or Cudge); the previous section beaten (an1_05) |
 | Door Key (an2_03) | Door Key | (Carrie or Boomer or Cudge); the previous section beaten (an1_05) |
 | Door Key (an2_07) | Door Key | 2 of Door Key (37)/Door Key (38)/Door Key (40)/Door Key (49); the previous section beaten (an1_05) |
@@ -323,7 +323,7 @@ If you find a check that needs something not listed here, please report it.
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Dashell joins (dan_30) | Dashell | Thoreau |
+| Dashell joins (dan_30) | Dashell | Thoreau or Luigi |
 
 ## Tattles (`tattle_checks`)
 

@@ -180,6 +180,37 @@ def layout(group, graph, scale):
     return {r: (x - minx, y - miny, w, h) for r, (x, y, w, h) in pos.items()}
 
 
+class Recorder:
+    """An ImageDraw that also writes down what it draws (as JSON-able steps), so the tracker can draw the same
+    overview in the browser over its own room pictures (tools/maprender/web/overview.js): no pictures in it."""
+    def __init__(self, dr, ops, fonts):
+        self.dr, self.ops, self.fonts = dr, ops, fonts
+
+    def text(self, xy, text, fill, font, stroke_width=0, stroke_fill=None):
+        self.ops.append(['text', [round(v, 2) for v in xy], text, self.fonts[font], list(fill), stroke_width,
+                         list(stroke_fill) if stroke_fill else None])
+        self.dr.text(xy, text, fill=fill, font=font, stroke_width=stroke_width, stroke_fill=stroke_fill)
+
+    def rectangle(self, box, outline):
+        self.ops.append(['rect', box, list(outline)])
+        self.dr.rectangle(box, outline=outline)
+
+    def line(self, pts, fill, width):
+        self.ops.append(['line', [[round(v, 2) for v in p] for p in pts], list(fill), width])
+        self.dr.line(pts, fill=fill, width=width)
+
+    def polygon(self, pts, fill, outline, width):
+        self.ops.append(['polygon', [[round(v, 2) for v in p] for p in pts], list(fill), list(outline), width])
+        self.dr.polygon(pts, fill=fill, outline=outline, width=width)
+
+    def ellipse(self, box, fill, outline):
+        self.ops.append(['ellipse', [round(v, 2) for v in box], list(fill), list(outline)])
+        self.dr.ellipse(box, fill=fill, outline=outline)
+
+    def textbbox(self, *a, **k):
+        return self.dr.textbbox(*a, **k)
+
+
 def render_area(area_id, graph, scale):
     rooms = graph['rooms']
     # only the rooms the doors lead to (graph.py linked); the others are shown only while following Mario
@@ -206,7 +237,10 @@ def render_area(area_id, graph, scale):
         y += max(ry + h for _, ry, _, h in lay.values()) + 120
     W, H = max(width, 1200), y
     canvas = Image.new('RGB', (W, H), (24, 24, 30))
-    dr = ImageDraw.Draw(canvas)
+    ops = [['canvas', W, H, [24, 24, 30]]]
+    # each font by its size (arialbd.ttf), with its ascent: Pillow places text by the top of its ascender
+    fonts = {f: [f.size, f.getmetrics()[0]] for f in (title_f, band_f, room_f, small_f)}
+    dr = Recorder(ImageDraw.Draw(canvas), ops, fonts)
     dr.text((40, 20), AREA_TITLES.get(area_id, area_id), fill=(255, 255, 255), font=title_f)
     for band, by in band_titles:
         if band != area_id:
@@ -214,6 +248,7 @@ def render_area(area_id, graph, scale):
     for r, (x, ry, w, h) in placed.items():
         im = Image.open(os.path.join(OUT_DIR, rooms[r]['image'])).convert('RGB').resize((w, h), Image.LANCZOS)
         canvas.paste(im, (x, ry))
+        ops.append(['room', rooms[r]['image'], x, ry, w, h])
         dr.rectangle([x - 1, ry - 1, x + w, ry + h], outline=(90, 90, 100))
         dr.text((x + 4, ry - 22), r, fill=(255, 255, 255), font=room_f)
 
@@ -272,11 +307,13 @@ def render_area(area_id, graph, scale):
         img = img.rotate(90, expand=True)
         px, py = int(p[0] - img.width / 2), int(p[1] - 9 - img.height)
         canvas.paste(img, (px, py), img)
+        # upright: drawn at (3 - x0, 3 - y0) on a (tw + 6) x (th + 6) picture, turned a quarter anticlockwise
+        ops.append(['upright', [px, py], [tw + 6, th + 6], [3 - x0, 3 - y0], text, fonts[small_f], list(col), 2, [0, 0, 0]])
         taken.append((px, py, px + img.width, py + img.height))
     os.makedirs(OV, exist_ok=True)
     canvas.save(os.path.join(OV, f'{area_id}.png'), optimize=True)
     return {'image': f'overview/{area_id}.png', 'width': W, 'height': H,
-            'rooms': {r: list(v) for r, v in placed.items()}, 'exits': exits}
+            'rooms': {r: list(v) for r, v in placed.items()}, 'exits': exits, 'draw': ops}
 
 
 VIEWER = r"""<!doctype html>
@@ -393,7 +430,10 @@ let game = null, gameChecked = new Set();
 function isDone(c){ return !!done[c.name] || serverChecked.has(c.id) || gameChecked.has(c.id); }
 let view = null;  // what's on screen: {room} or {area}, for Mario's marker
 const markers = [];  // [element, check] on screen, to update when the server sends news
-function refreshMarkers(){ for (const [e, c] of markers) e.classList.toggle('done', isDone(c)); }
+function refreshMarkers(){ for (const [e, c] of markers) { e.classList.toggle('done', isDone(c)); e.title = markerTitle(c); } }
+function markerTitle(c){
+  return c.label + (c.exact ? '' : ' (approximate spot)') + needsText(c) + '\nClick: details. Right-click: mark collected.';
+}
 
 function describe(c){
   return `<b>${c.label}</b> &nbsp; ${c.name}` + (c.where ? ` &nbsp; <i>${c.where}</i>` : '') +
@@ -409,7 +449,7 @@ function marker(c, x, y){
   e.className = 'chk ' + (icon ? 'icon' : 'dot') + (c.exact ? '' : ' approx') + (isDone(c) ? ' done' : '');
   markers.push([e, c]);
   Object.assign(e.style, {left: x + 'px', top: y + 'px'});
-  e.title = c.label + (c.exact ? '' : ' (approximate spot)') + '\nClick: details. Right-click: mark collected.';
+  e.title = markerTitle(c);
   e.onclick = ev => { ev.stopPropagation(); info.innerHTML = describe(c); };
   e.oncontextmenu = ev => { ev.preventDefault(); ev.stopPropagation();
     if (done[c.name]) delete done[c.name]; else done[c.name] = 1; save();
@@ -616,15 +656,42 @@ let slotData = null;
 // the APworld's own rules (tracker_logic.py, asked through the tracker app or serve.py); the Tracker and
 // Coords lists grey out the rest
 let reach = null, logicAsked = 0;
+// What each check needs by the logic (user, 2026-11-23), shown on hovering it: {location id: [[text, met]]}.
+// Connected: the seed's rules, each line ticked or crossed by the items received. Not connected: a default
+// seed's (starting as Mario, every chapter door closed), without ticks. needsLive: whether they're the seed's
+let needs = null, needsLive = false;
+function needsText(c){
+  const lines = needs && needs[c.id];
+  if (!lines || isDone(c)) return '';
+  if (!lines.length) return '\nLogic: needs nothing' + (needsLive ? '' : ' (default settings)');
+  return '\nLogic needs' + (needsLive ? ':' : " (default settings; connect for your seed's):") +
+    lines.map(([t, met]) => '\n' + (needsLive ? (met ? '\u2713 ' : '\u2717 ') : '\u2022 ') + t).join('');
+}
+async function logicCall(ids, data){
+  return window.pywebview && window.pywebview.api && window.pywebview.api.logic
+    ? await window.pywebview.api.logic(ids, data)
+    : await (await fetch('logic.json', {method: 'POST', body: JSON.stringify({received: ids, slot_data: data})})).json();
+}
+async function askDefaultNeeds(){  // (the window's api can turn up a moment after the page)
+  for (let tries = 0; tries < 20 && !needs; tries++) {
+    try {
+      const r = await logicCall([], {});
+      if (!needsLive && r.needs) { needs = r.needs; refreshMarkers(); lastTracker = lastCoords = null; drawGame(); }
+      return;
+    } catch (e) { await new Promise(ok => setTimeout(ok, 500)); }
+  }
+}
 async function askLogic(){
   if (!connected || !slotData) return;
   const ask = ++logicAsked, ids = [];
   for (const [id, n] of Object.entries(received)) for (let i = 0; i < n; i++) ids.push(+id);
   try {
-    const r = window.pywebview && window.pywebview.api && window.pywebview.api.logic
-      ? await window.pywebview.api.logic(ids, slotData)
-      : await (await fetch('logic.json', {method: 'POST', body: JSON.stringify({received: ids, slot_data: slotData})})).json();
-    if (ask === logicAsked && connected) { reach = new Set(r.reachable); lastTracker = lastCoords = null; drawGame(); }
+    const r = await logicCall(ids, slotData);
+    if (ask === logicAsked && connected) {
+      reach = new Set(r.reachable);
+      if (r.needs) { needs = r.needs; needsLive = true; }
+      refreshMarkers(); lastTracker = lastCoords = null; drawGame();
+    }
   } catch (e) { reach = null; }  // an older tracker app: no logic, nothing greyed
 }
 function chaptersFinished(){  // a chapter's ending is its Pure Heart check
@@ -722,7 +789,7 @@ function drawCoords(){
     const left = C.filter(c => c.map === game.map && !isDone(c));
     html = `<h3>Coords</h3><div class="pos">x ${x.toFixed(0)} &nbsp; height ${y.toFixed(0)} &nbsp; depth ${z.toFixed(0)}</div>` +
       `<div class="here">Map: ${R ? `<a href="#" data-room="${game.map}">${game.map}</a> ${esc(R.name)}` : esc(game.map)}</div>` +
-      (left.length ? 'Unchecked here:<ul>' + left.map(c => `<li class="${onMap(c) ? 'go' : ''} ${outOfLogic(c) ? 'out' : ''}" data-id="${c.id}">${esc(c.label)}: ${esc(spot(c))}</li>`).join('') + '</ul>'
+      (left.length ? 'Unchecked here:<ul>' + left.map(c => `<li class="${onMap(c) ? 'go' : ''} ${outOfLogic(c) ? 'out' : ''}" data-id="${c.id}" title="${esc(needsText(c).slice(1))}">${esc(c.label)}: ${esc(spot(c))}</li>`).join('') + '</ul>'
                    : '<div class="muted">No unchecked locations in this map</div>');
   }
   if (html === lastCoords) return;
@@ -746,7 +813,7 @@ function drawTracker(){
     const stuck = !full && cs.every(c => isDone(c) || outOfLogic(c));  // nothing left here is in logic
     html += `<details data-level="${esc(title)}"${openLevels.has(title) ? ' open' : ''}>` +
       `<summary class="${isHere ? 'here' : ''}${stuck ? ' out' : ''}"${stuck ? ' title="Nothing left here is in logic yet"' : ''}>${esc(title)}${isHere ? ' &larr; here' : ''}<span class="st${full ? ' full' : ''}">${full ? 'Complete' : n + '/' + cs.length}</span></summary><ul>` +
-      cs.map(c => `<li class="${isDone(c) ? 'got' : ''} ${onMap(c) ? 'go' : ''} ${outOfLogic(c) ? 'out' : ''}" data-id="${c.id}" title="${esc(spot(c))}${outOfLogic(c) ? '&#10;Out of logic' : ''}">${esc(c.label)}</li>`).join('') +
+      cs.map(c => `<li class="${isDone(c) ? 'got' : ''} ${onMap(c) ? 'go' : ''} ${outOfLogic(c) ? 'out' : ''}" data-id="${c.id}" title="${esc(spot(c))}${outOfLogic(c) ? '&#10;Out of logic' : ''}${esc(needsText(c))}">${esc(c.label)}</li>`).join('') +
       '</ul></details>';
   }
   if (html === lastTracker) return;
@@ -880,7 +947,8 @@ function tryUrls(list, slot){
   ws.onclose = () => {
     ws = null; connected = false; apGo.textContent = 'Connect';
     if (wantOpen && !opened && list.length > 1) { tryUrls(list.slice(1), slot); return; }
-    serverChecked = new Set(); received = {}; reach = null; refreshMarkers(); drawItems();
+    serverChecked = new Set(); received = {}; reach = null; needs = null; needsLive = false; refreshMarkers(); drawItems();
+    askDefaultNeeds();
     if (wantOpen) setState('bad', opened ? 'disconnected' : 'could not reach the server'); else setState('', 'not connected');
   };
 }
@@ -908,12 +976,6 @@ function onPacket(m, slot){
 apGo.onclick = apConnect;
 for (const el of [apServer, apSlot, apPw]) el.onkeydown = ev => { if (ev.key === 'Enter') apConnect(); };
 
-function showUnplaced(){
-  setTab('unplaced'); location.hash = 'unplaced';
-  wrap.innerHTML = ''; info.textContent = "Checks in rooms the map doesn't open by hand (no door leads there; they show while following Mario):";
-  list.innerHTML = C.filter(c => !onMap(c) && c.kind !== 'tattle').map(c => `<li>${describe(c)}</li>`).join('');
-  list.style.display = 'block';
-}
 // A chapter's levels, from its rooms' names (he1_xx is 1-1, he2_xx 1-2...): [label, first room], in order
 function levelsOf(a){
   const m = a.match(/^chapter(\d)$/); if (!m) return [];
@@ -956,11 +1018,11 @@ for (const [name, label] of [['items', 'Items'], ['coords', 'Coords'], ['tracker
   b.onclick = () => setFollow(!follow); tabs.appendChild(b); followButton = b; b.classList.toggle('on', follow); }
 syncSide();
 drawItems();
+askDefaultNeeds();  // what each check needs, by default settings until connected
 pollLoop();
-{ const b = document.createElement('button'); b.dataset.a = 'unplaced';
-  b.textContent = 'not on the map (' + C.filter(c => !onMap(c) && c.kind !== 'tattle').length + ')'; b.onclick = showUnplaced; tabs.appendChild(b); }
+// (no "not on the map" tab: every check has a place on the map now, user 2026-11-23)
 const h = location.hash.slice(1);
-if (linked(h)) showRoom(h); else if (L[h]) showArea(h); else if (h === 'unplaced') showUnplaced();
+if (linked(h)) showRoom(h); else if (L[h]) showArea(h);
 else showArea(L.flipside ? 'flipside' : Object.keys(L)[0]);
 </script></body></html>
 """
@@ -978,6 +1040,8 @@ def main():
         if res:
             lay[a] = res
             print(f"{a}: {res['width']}x{res['height']}, {len(res['rooms'])} rooms")
+    # how each overview is drawn (Recorder), for the tracker's in-browser renderer; not in the viewer page
+    json.dump({a: v.pop('draw') for a, v in lay.items()}, open(os.path.join(OV, 'draw.json'), 'w'))
     json.dump(lay, open(os.path.join(OV, 'layout.json'), 'w'), indent=1)
     checks_path = os.path.join(OUT_DIR, 'checks.json')  # from checks.py; the viewer works without it
     checks = json.load(open(checks_path)) if os.path.exists(checks_path) else []

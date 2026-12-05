@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Overviews test</title>
+<style>body { background: #2b2b2b; color: #ddd; font: 14px system-ui, sans-serif; margin: 16px; } pre { white-space: pre-wrap; }</style>
+</head><body>
+<p>Draws the area overviews over the room pictures in serve_test.py's output folder (overview.js), saves them
+there, and compares each with the Blender build's (build/maps/overview).</p>
+<button id="go">Draw overviews</button> <span id="status"></span>
+<pre id="out"></pre>
+<script type="module">
+import {renderOverviews} from './overview.js';
+const $ = id => document.getElementById(id);
+const pixels = async blob => { const b = await createImageBitmap(blob), c = new OffscreenCanvas(b.width, b.height);
+  const x = c.getContext('2d'); x.drawImage(b, 0, 0); return {w: b.width, h: b.height, d: x.getImageData(0, 0, b.width, b.height).data}; };
+async function run() {
+  const draw = await (await fetch('/overview_draw.json')).json(), rows = {};
+  const load = async path => { const r = await fetch('/out/' + path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return createImageBitmap(await r.blob()); };
+  const save = async (path, blob) => {
+    const r = await fetch('/save/' + path, {method: 'POST', body: blob});
+    if (!r.ok) throw new Error(`saving ${path}: ${r.status}`);
+    const name = path.split('/').pop(), a = await pixels(blob), b = await pixels(await (await fetch('/ov_ref/' + name)).blob());
+    const row = {size: `${a.w}x${a.h}`, ref: `${b.w}x${b.h}`};
+    if (a.w === b.w && a.h === b.h) {
+      let s = 0, big = 0;
+      for (let i = 0; i < a.d.length; i += 4) { const d = Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]); s += d; if (d > 90) big++; }
+      row.diff = Math.round(s / (a.d.length / 4 * 3) * 100) / 100; row.bigPct = Math.round(big / (a.d.length / 4) * 10000) / 100;
+    }
+    rows[name] = row;
+  };
+  const t0 = performance.now();
+  const res = await renderOverviews({draw, load, save, progress: (d, n, a) => { $('status').textContent = a ? `${d}/${n} ${a}` : `${n} done`; }});
+  res.seconds = Math.round((performance.now() - t0) / 100) / 10;
+  res.rows = rows;
+  $('out').textContent = JSON.stringify(res, null, 1);
+  window.result = res;
+}
+$('go').onclick = () => { window.result = null; run().catch(e => { $('out').textContent = String(e.stack || e); window.result = {error: String(e)}; }); };
+</script>
+</body></html>

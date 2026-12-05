@@ -22,9 +22,14 @@ __pycache__/
 mod/out/
 __pycache__/
 apworld/spm/bin/
+apworld/spm/tracker/
 
 # Personal notes, kept local
 CHEATSHEET.md
 
 # Other games' files (local tools for the map renderer)
 tools/maprender/Games/
+
+# Songs converted by tools/song_converter.py (the user's own music)
+Custom Songs/
+Custom Fanfares/

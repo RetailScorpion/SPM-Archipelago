@@ -62,6 +62,12 @@ void resetContext();
 // Swaps the story value for a map change to nextMap. Call before any of the new map's scripts run.
 void onMapChange(const char * nextMap);
 
+// Saves the current chapter's value and counts the next map change as leaving the hub, as a tower
+// door does. For fast travel: from a chapter straight into Castle Bleck (ls*) below Chapter 8's start
+// value, onMapChange would take it for a Count Bleck intermission and keep the old chapter's value
+// (user, 2026-11-27: no music and a cutscene's actors standing in 8-2).
+void leaveAsFromHub();
+
 // Copies the current chapter's value into its slot. Call every frame in game.
 void sync();
 

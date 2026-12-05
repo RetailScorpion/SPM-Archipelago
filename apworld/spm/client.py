@@ -6,6 +6,8 @@ It runs in the Archipelago Launcher. Every half second it:
   3. when a save is loaded, writes every location's item into the game (placement.py)
   4. reads checked locations and sends them to the server, puts items from the server into the
      mailbox, and checks the goal (checks.py)
+  5. Death Link: follows the loaded save's Death Link setting, sends Mario's deaths and passes on
+     other players' (death_link in the mod)
 
 Connect before entering a level: a level's items are only changed once the client has written them.
 """
@@ -16,8 +18,8 @@ import zlib
 import Utils
 from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser, gui_enabled, logger, server_loop
 
-from . import checks, placement
-from .game_link import SEED_FLAG_BIG_CLOUD_EARLY, SEED_FLAG_TATTLE_CHECKS, SEED_START_CHARACTER_SHIFT, SEED_WALLET_SHIFT, STATE_IN_GAME, STATE_IN_GAME_VANILLA, Mailbox, MailboxError
+from . import app_icon, checks, placement
+from .game_link import SEED_FLAG_BIG_CLOUD_EARLY, SEED_FLAG_DEATH_LINK, SEED_FLAG_TATTLE_CHECKS, SEED_START_CHARACTER_SHIFT, SEED_WALLET_SHIFT, STATE_IN_GAME, STATE_IN_GAME_VANILLA, Mailbox, MailboxError
 from .items import GAME
 
 POLL_SECONDS = 0.5
@@ -67,6 +69,9 @@ class SPMContext(CommonContext):
         self.playing_vanilla = False  # a vanilla file is loaded (the mod's STATE_IN_GAME_VANILLA)
         self.big_cloud_early = False  # 7-3's big cloud there from the start (seeds from before the option: vanilla)
         self.wrong_save = False      # the loaded save belongs to another seed or slot (save_lock)
+        self.death_link_default = False  # death_link: new files start with Death Link on
+        self.death_link_on = False   # the loaded save's Death Link setting, as the DeathLink tag has it
+        self.deaths_seen = None      # the mod's death count at the last check (None: not read yet)
         self.shared_checks = None    # (seed, slot, flags) last written for the tracker
         self.shared_at = 0.0         # when it was written
 
@@ -89,6 +94,8 @@ class SPMContext(CommonContext):
             self.starting_character = args.get("slot_data", {}).get("starting_character", 0)
             self.tattle_checks = args.get("slot_data", {}).get("tattle_checks", False)
             self.progressive_wallet = args.get("slot_data", {}).get("progressive_wallet", 0)
+            self.death_link_default = args.get("slot_data", {}).get("death_link", False)
+            self.death_link_on = False  # a new connection starts without the tag
             self.scouted = {}
             self.placed = False
             self.goal_sent = False
@@ -103,10 +110,29 @@ class SPMContext(CommonContext):
             if changed:
                 self.placed = False
 
+    def on_deathlink(self, data: dict):
+        """Another player died: the mod hits Mario for 999."""
+        super().on_deathlink(data)
+        if self.mailbox is not None and self.death_link_on:
+            try:
+                self.mailbox.add_death_received()
+            except (MailboxError, RuntimeError):
+                pass  # the game is gone; the watcher finds it again
+
     def make_gui(self):
-        ui = super().make_gui()
-        ui.base_title = "Super Paper Mario Client"
-        return ui
+        base = super().make_gui()
+        icon = app_icon.icon_file("icon.png")
+
+        class SPMManager(base):
+            base_title = "Super Paper Mario Client"
+
+            def build(self):
+                root = super().build()
+                if icon:
+                    self.icon = icon  # Kivy puts it on the window after build
+                return root
+
+        return SPMManager
 
 
 # ---- The loop ----
@@ -120,6 +146,7 @@ def find_mailbox(ctx: SPMContext):
     if mb.addr != ctx.mailbox_addr:
         ctx.placed = False
         ctx.mailbox_addr = mb.addr
+        ctx.deaths_seen = None  # a new game: its death count is read fresh
     ctx.mailbox = mb
     status = f"Connected to the game (mailbox at {mb.addr:#010x})"
     if status != ctx.game_status:
@@ -135,8 +162,8 @@ def seed_id(ctx: SPMContext) -> int:
 def send_seed_settings(ctx: SPMContext):
     """Writes the seed's settings into the mailbox. Done before a save is loaded too, since a new
     file's opening reads them right away. (Skipping cutscenes is an in-game setting now, in the
-    options menu, not a seed setting.)"""
-    ctx.mailbox.set_seed_id(seed_id(ctx))
+    options menu, not a seed setting.) The seed id goes last: a file claimed for the seed reads the
+    flags right then (death_link)."""
     ctx.mailbox.set_sammer_gates(ctx.sammer_gates)
     ctx.mailbox.set_endgame_requirements(ctx.castle_requirement, ctx.final_requirement)
     ctx.mailbox.set_starting_hearts_in_pool(ctx.starting_hearts_in_pool)
@@ -144,7 +171,30 @@ def send_seed_settings(ctx: SPMContext):
     ctx.mailbox.set_seed_flags((SEED_FLAG_BIG_CLOUD_EARLY if ctx.big_cloud_early else 0)
                                | (SEED_FLAG_TATTLE_CHECKS if ctx.tattle_checks else 0)
                                | ctx.starting_character << SEED_START_CHARACTER_SHIFT
-                               | ctx.progressive_wallet << SEED_WALLET_SHIFT)
+                               | ctx.progressive_wallet << SEED_WALLET_SHIFT
+                               | (SEED_FLAG_DEATH_LINK if ctx.death_link_default else 0))
+    ctx.mailbox.set_seed_id(seed_id(ctx))
+
+
+def update_death_link(ctx: SPMContext):
+    """Death Link, while a save of this seed is loaded: the DeathLink tag follows its setting."""
+    on = ctx.mailbox.death_link_on()
+    if on != ctx.death_link_on:
+        ctx.death_link_on = on
+        Utils.async_start(ctx.update_death_link(on))
+        logger.info(f"Death Link is {'on' if on else 'off'} for this file.")
+
+
+def send_deaths(ctx: SPMContext):
+    """Mario's deaths go out to Death Link. Read on every check, since he dies on the way out of the
+    game (the mod only counts them with Death Link on)."""
+    deaths = ctx.mailbox.deaths_sent()
+    # Fewer than last time: the game restarted (the count starts over), not a death
+    if ctx.deaths_seen is not None and deaths > ctx.deaths_seen:
+        name = ctx.player_names.get(ctx.slot, "Mario") if ctx.slot is not None else "Mario"
+        Utils.async_start(ctx.send_death(f"{name} fell in Super Paper Mario."))
+        logger.info("Mario died: sent to Death Link.")
+    ctx.deaths_seen = deaths
 
 
 def update_game(ctx: SPMContext):
@@ -158,6 +208,7 @@ def update_game(ctx: SPMContext):
         ctx.wrong_save = saved != 0
         return
     ctx.wrong_save = False
+    update_death_link(ctx)
     # The mod forgets the placements when the save is left (loading one reloads the vanilla items): if
     # that happened between two checks, place them again
     if ctx.placed and not ctx.mailbox.seed_placed():
@@ -202,6 +253,7 @@ def poll_game(ctx: SPMContext):
     ctx.mailbox.report_connection(server_connected(ctx))
     if ctx.slot is not None:
         send_seed_settings(ctx)
+        send_deaths(ctx)
 
     state = ctx.mailbox.mod_state()
     in_game = ctx.slot is not None and state == STATE_IN_GAME
@@ -240,6 +292,7 @@ async def game_watcher(ctx: SPMContext):
 def main(*args):
     """Starts the client (the Launcher calls this)."""
     Utils.init_logging("SPMClient", exception_logger="Client")
+    app_icon.use_own_taskbar_entry("SPMArchipelago.Client")
 
     async def run(connect, password):
         ctx = SPMContext(connect, password)

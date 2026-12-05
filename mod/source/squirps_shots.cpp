@@ -93,10 +93,12 @@ void init()
 }
 
 #define RAPID_FIRE_FRAMES 6  // a shot every 6 frames (10 a second) while 2 is held
-// Where Squirps flies with Mario: 4-1 Outer Space and 4-3 (user, 2026-11-12)
+// Where Squirps flies with Mario: 4-1 Outer Space and 4-3 (user, 2026-11-12), and the 4-4 Brobot fight
+// (sp4_17; user, 2026-11-29: rapid fire didn't work there)
 static bool squirpsMap(const char * map)
 {
-    return msl::string::strncmp(map, "sp1_", 4) == 0 || msl::string::strncmp(map, "sp3_", 4) == 0;
+    return msl::string::strncmp(map, "sp1_", 4) == 0 || msl::string::strncmp(map, "sp3_", 4) == 0 ||
+           msl::string::strcmp(map, "sp4_17") == 0;
 }
 
 // MarioWork miscFlags bit the game's Squirps fire code checks before firing (0x80113F2C)

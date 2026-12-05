@@ -16,7 +16,11 @@ namespace mod::sammer_ninjas {
 
 #define MAX_TRACKED 256
 
-// Which NPC slots the mod hid, with the NPC's id then (a slot may be reused by another NPC)
+/*
+    Which NPC slots the mod hid, with the NPC's id then (a slot may be reused by another NPC). The flag
+    is set again every frame: in 6-? wa1_21 a Ninjoe and its parts (tribes 211-213) stood in the duel
+    with flag46C 0x101, the hide flag gone, while the mod still counted them hidden (user, 2026-11-21).
+*/
 static bool sHidden[MAX_TRACKED];
 static s32 sHiddenId[MAX_TRACKED];
 static s32 sHiddenCount;
@@ -49,6 +53,8 @@ void tick()
                 sHidden[slot] = false;
                 sHiddenCount--;
             }
+            else
+                npc.flag46C |= NPC_HIDDEN_FROZEN;  // again: the game rewrites the flags as a ninja is set up
             continue;
         }
         if (!on || !isNinja(npc) || (npc.flag46C & NPC_HIDDEN_FROZEN))

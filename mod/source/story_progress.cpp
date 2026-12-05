@@ -1,6 +1,7 @@
 #include <common.h>
 #include <msl/string.h>
 #include <spm/spmario.h>
+#include <spm/swdrv.h>
 #include <wii/os.h>
 
 #include "save_data.h"
@@ -31,6 +32,75 @@ static const s32 sSectionEnd[STORY_CHAPTER_COUNT + 1][3] = {
     {307, 328, 340},
     {365, 385, 403},  // Castle Bleck: after O'Chunks (ls1_12), Mimi (ls2_18), Dimentio (ls3_13)
 };
+
+// 8-3's Dimentio chase: ls3_12 sets 400 before it, and his fight in ls3_13 sets 403
+#define DIMENTIO_CHASE_START 400
+#define DIMENTIO_CHASE_END 403
+
+/*
+    Replaying the chase for a check missed in it (user, 2026-11-30). Entering ls3_12 with Chapter 8 past
+    the chase (401 or more) and one of these flags clear, the live value drops to 399 for the visit, so
+    the room's script starts the chase again. Chapter 8's own value stays saved in its slot: the chase's
+    maps get 400 instead of it, and coming back to ls3_12 from the last one loads it again, so the room
+    after the chase (ls3_12 at 401: Dimentio waits in ls3_13) and his fight don't play a second time.
+*/
+#define CHASE_ROOM "ls3_12"
+#define CHASE_REPLAY_VALUE 399  // ls3_12's script starts the chase below 400
+static const s32 sChaseFlags[] = {
+    7171,  // Slim joins (mi3_01): AP_GSWF_JOIN(223)
+    731,   // Boo Card (mi3_01)
+    1281,  // Dark Boo Card (an2_02)
+    603,   // Goomba Card (he1_02)
+};
+// The maps the chase goes through, in order (from a playthrough's log, 2026-11-29)
+static const char * const sChaseMaps[] = {
+    "he1_02", "mi3_01", "ta2_01", "sp2_03", "gn2_04", "wa1_27", "an2_02",
+};
+
+static bool isChaseMap(const char * map)
+{
+    for (const char * chaseMap : sChaseMaps)
+    {
+        if (msl::string::strcmp(map, chaseMap) == 0)
+            return true;
+    }
+    return false;
+}
+
+static bool chaseCheckMissing()
+{
+    for (s32 flag : sChaseFlags)
+    {
+        if (!spm::swdrv::swGet(flag))
+            return true;
+    }
+    return false;
+}
+
+// After the chapter being entered is loaded: starts, continues or ends a replay of the chase.
+static void replayChase(const char * nextMap, s32 next)
+{
+    s32 & storyValue = spm::spmario::gp->gsw0;
+    if (save_data::getGswByte(AP_GSW_CHASE_REPLAY) != 0)
+    {
+        if (next == STORY_CHAPTER_COUNT && isChaseMap(nextMap))
+        {
+            storyValue = DIMENTIO_CHASE_START;
+            return;
+        }
+        // Back in ls3_12 from the chase, or anywhere else: Chapter 8's own value (just loaded) is back
+        save_data::setGswByte(AP_GSW_CHASE_REPLAY, 0);
+        wii::os::OSReport("[spmap] story: Dimentio chase replay over, %s at %d\n", nextMap, storyValue);
+        return;
+    }
+    if (next == STORY_CHAPTER_COUNT && msl::string::strcmp(nextMap, CHASE_ROOM) == 0
+        && storyValue > DIMENTIO_CHASE_START && chaseCheckMissing())
+    {
+        save_data::setGswByte(AP_GSW_CHASE_REPLAY, 1);
+        storyValue = CHASE_REPLAY_VALUE;
+        wii::os::OSReport("[spmap] story: replaying the Dimentio chase\n");
+    }
+}
 
 // Which chapter a map belongs to, by the start of its name. (Chapter 7's "an" maps also host the
 // Underwhere scenes after Chapter 6; those aren't handled separately yet.)
@@ -145,6 +215,13 @@ static s32 nextContext(const char * nextMap, s32 storyValue)
         && gStory.context != STORY_CHAPTER_COUNT && storyValue < sChapterStart[STORY_CHAPTER_COUNT])
         return STORY_CONTEXT_NONE;
 
+    // 8-3's Dimentio chase (ls3_12, from 400 until his fight at 403) sends Mario through earlier
+    // chapters' maps (he1_02, mi3_01, ...) at Chapter 8's value. They stay Chapter 8: with their own
+    // chapter's value, an unvisited one played its start scene on top of the chase (user, 2026-11-29).
+    if (gStory.context == STORY_CHAPTER_COUNT && next >= 1 && next < STORY_CHAPTER_COUNT
+        && storyValue >= DIMENTIO_CHASE_START && storyValue < DIMENTIO_CHASE_END)
+        return STORY_CHAPTER_COUNT;
+
     return next;
 }
 
@@ -166,10 +243,21 @@ void onMapChange(const char * nextMap)
         storyValue = STORY_HUB_VALUE;
     else if (next != STORY_CONTEXT_NONE)
         storyValue = loadSlot(next);
+    replayChase(nextMap, next);
 
     wii::os::OSReport("[spmap] story: map %s, context %d -> %d, value %d -> %d\n",
                       nextMap, gStory.context, next, old, storyValue);
     gStory.context = next;
+    refreshToolCopy();
+}
+
+void leaveAsFromHub()
+{
+    s32 & storyValue = spm::spmario::gp->gsw0;
+    if (gStory.context > STORY_CONTEXT_HUB && storyValue > loadSlot(gStory.context))
+        storeSlot(gStory.context, storyValue);
+    // (the value itself is left alone: the room being left still runs until the map changes)
+    gStory.context = STORY_CONTEXT_HUB;
     refreshToolCopy();
 }
 
