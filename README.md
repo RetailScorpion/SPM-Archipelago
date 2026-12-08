@@ -86,6 +86,7 @@ Items for other worlds show up as the Archipelago icon (grey for filler). Items 
 - Gecko cheat codes can't be used with the patched game.
 
 ## Helpful tools
+- **Super Paper Mario Custom Music** (in the Launcher): adds your own songs (MP3, M4A, WAV, FLAC...) to Music shuffle, and your own jingles to Shuffle fanfares. It converts each one for the game, finding loop points from the music, then re-patches your game; songs and fanfares go in when the game is patched.
 - **Super Paper Mario Tracker** (in the Launcher): a map tracker. The pictures of the game's rooms aren't included (they're Nintendo's art), so the first time it opens it draws them from your own extracted game, the folder you patched. That takes a few minutes and happens again only after an update. It remembers the folder from the Patcher, or asks for it once.
 - `SPM_helpful_tools_<version>.zip` has three small windows that read the game live from Dolphin:
   - **SPM Tracker** (`client/tracker.pyw`): every location by level and room, checked or not. Add `--missing` to hide the checked ones.

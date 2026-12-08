@@ -1,6 +1,6 @@
 # Super Paper Mario Archipelago: Design
 
-How the randomizer works, what each part does and where its code is. Version 0.2.3, US release (revision 0) only.
+How the randomizer works, what each part does and where its code is. Version 0.2.4, US release (revision 0) only.
 
 Each feature's details (addresses, script offsets, what was tried) are in the comment at the top of its file, mostly `mod/include/<feature>.h`. This doc is the map. Older notes are in the git history.
 
