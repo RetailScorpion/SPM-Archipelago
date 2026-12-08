@@ -30,6 +30,12 @@
 // marioStatusApplyStatuses(status, lv), as marioTakeDamage calls it. spm-headers' us0 lst lists that
 // name at 804CEA28 first (the pouch, not code) and only later at the real address, and the first wins
 80154448:mario_status_apply
+// getItemUseEvt, the real one (spm-headers' us0 lst has getItemUseMsg's address for it)
+80025074:item_use_evt
+// the item use scripts' "hold the item up" child (SET(LW(0), 1) then RUN_CHILD_EVT in the Return Pipe's)
+803BC8D8:item_hold_up_script
+803C04A0:return_pipe_use_script
+8002CDF0:mario_hit_filter
 // Key item menu (pluswinKeyItemMain), using the selected key item: cmplwi r0, 0x24 (Floro Sprout);
 // bne +0x48 (to the Return Pipe's check at +0x4c). The Floro Sprout's path starts at +8 and runs its
 // script with bl evtEntryType at +0x2c (r3 = script, r4-r6 = 0), then stores the entry for the menu
@@ -95,6 +101,8 @@
 
 // A Pixl's work (0xD0 bytes) by its id, or 0 if there's none (only searches while the Pixl list is on)
 8011DEB0:fairy_work_by_id
+// The display callback each shown Pixl's model is drawn by (dispEntry at 0x8011DA84, param its work)
+8011D4CC:fairy_disp_callback
 // In Mario's flip: if he has a Pixl id (mario+0x1484), it looks up that Pixl (bl fairy_work_by_id) and
 // sets bit 2 of its first halfword, without checking that the Pixl is there
 80147934:flip_pixl_lookup_call
@@ -151,7 +159,15 @@
 8011DF58:fairy_change_anim
 // Fleep's motion, stage 0: "bl marioCheck3d"; in 3D it flips Mario back to 2D first
 80164C54:fleep_motion_check_3d
+// evt_shop_wait_coin_sfx: "bl pouchGetCoin" before its 999 (full wallet) check
+8010C77C:shop_coin_sfx_get_coin
+// the pause menu list drawer's row loop: "lwz r0, 0(r25)" before its Luigi (0xdb) row offset
+80197C94:pause_list_row_offset
+// pluswinKeyItemMain: "bl pouchGetPtr" after A is pressed on a key item
+8018835C:key_item_use_get_pouch
 // evtStopOther: after evtStopAll (0x800DA024) and evtStartAll (0x800DA0A4); loops over the entries, skipping the one in r3
 800DA124:evtStopOther
 // pouchRemoveItemIdx(item, slot): after pouchRemoveItem; Saffron's cooking takes the chosen item out with it
 8014DBDC:pouchRemoveItemIdx
+// evt_pouch_count_use_items(&count): Saffron's "anything to cook?" check
+8010C14C:evt_pouch_count_use_items

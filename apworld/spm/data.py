@@ -405,6 +405,7 @@ LOCATIONS = [
     ('Tattle - Cherbil', 'tattle', 'tattle', 80, 7791, []),
     ('Tattle - Ice Cherbil', 'tattle', 'tattle', 80, 7792, []),
     ('Tattle - Poison Cherbil', 'tattle', 'tattle', 80, 7793, []),
+    ('5-1 Downtown of Crag - Whacka Bump (gn1_01)', 'gift', 'overworld_item', 106, 8108, []),
 ]
 
 # Tattle locations: the maps whose enemies include that kind (for the logic)

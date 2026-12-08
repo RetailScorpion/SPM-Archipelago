@@ -10,12 +10,13 @@ namespace mod::offline_checks {
 
 static_assert(location_flags::OFFLINE_LOCATION_COUNT <= AP_GSW_OFFLINE_CHECKS_BYTES * 8);
 
-// The location with this save flag (its position in the list), or -1.
+// The offline bit of the location with this save flag (its position among the locations that can be
+// collected offline), or -1.
 static s32 locationIndex(s32 flag)
 {
     for (s32 i = 0; i < location_flags::OFFLINE_LOCATION_COUNT; i++)
     {
-        if (location_flags::FLAGS[i] == flag)
+        if (location_flags::OFFLINE_FLAGS[i] == flag)
             return i;
     }
     return -1;

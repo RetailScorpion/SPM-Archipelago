@@ -1,7 +1,9 @@
 #include <common.h>
 #include <evt_cmd.h>
+#include <spm/evt_item.h>
 #include <spm/evt_mario.h>
 #include <spm/evt_npc.h>
+#include <spm/evt_pouch.h>
 #include <spm/evt_shop.h>
 #include <spm/evt_sub.h>
 #include <spm/evtmgr_cmd.h>
@@ -346,16 +348,37 @@ static void releaseKeyItems()
 // Saffron is cooking the key Fire Burst: the soup she hands over goes to key items
 static bool sCookingKeyBurst = false;
 
-bool keepAsKeyItem(s32 itemId)
+// The save flag for the one copy of this item that goes to key items now, or 0 if it goes to the bag.
+static s32 keyItemFlag(s32 itemId)
 {
     if (game_mode::vanilla())
-        return false;
-    s32 flag;
+        return 0;
     if (itemId == ITEM_FIRE_BURST && chainOpen())
-        flag = AP_GSWF_KEY_FIRE_BURST_GIVEN;
-    else if (itemId == ITEM_SPICY_SOUP && sCookingKeyBurst)
-        flag = AP_GSWF_KEY_SOUP_GIVEN;
-    else
+        return AP_GSWF_KEY_FIRE_BURST_GIVEN;
+    if (itemId == ITEM_SPICY_SOUP && sCookingKeyBurst)
+        return AP_GSWF_KEY_SOUP_GIVEN;
+    return 0;
+}
+
+static bool keyItemSlotFree()
+{
+    for (u16 slot : spm::mario_pouch::pouchGetPtr()->keyItem)
+        if (slot == 0)
+            return true;
+    return false;
+}
+
+// Whether keepAsKeyItem would take this item now (changes nothing).
+static bool wouldKeepAsKeyItem(s32 itemId)
+{
+    s32 flag = keyItemFlag(itemId);
+    return flag != 0 && !spm::swdrv::swGet(flag) && keyItemSlotFree();
+}
+
+bool keepAsKeyItem(s32 itemId)
+{
+    s32 flag = keyItemFlag(itemId);
+    if (flag == 0)
         return false;
     if (itemId == ITEM_SPICY_SOUP)
         sCookingKeyBurst = false;
@@ -364,6 +387,68 @@ bool keepAsKeyItem(s32 itemId)
     spm::swdrv::swSet(flag);
     wii::os::OSReport("[spmap] joins: item %d kept as a key item for Peach\n", itemId);
     return true;
+}
+
+/*
+    The item a script is about to give: the item argument of the first evt_pouch_add_item or
+    evt_item_entry after its current instruction (0 if none within a short stretch). Shop scripts keep
+    the item in different variables (LW(10) in the item shops, LW(0) or LW(3) in others), so it's read
+    from the give itself.
+*/
+static s32 upcomingGivenItem(spm::evtmgr::EvtEntry * evt)
+{
+    const s32 * p = evt->pCurInstruction;
+    for (s32 i = 0; i < 64; i++)
+    {
+        u32 header = static_cast<u32>(*p);
+        u32 opcode = header & 0xffff;
+        u32 length = header >> 16;
+        if (opcode == 1)  // END_SCRIPT
+            break;
+        if (opcode == 0x5c && length >= 2)  // USER_FUNC
+        {
+            void * func = reinterpret_cast<void *>(p[1]);
+            if (func == reinterpret_cast<void *>(spm::evt_pouch::evt_pouch_add_item))
+                return spm::evtmgr_cmd::evtGetValue(evt, p[2]);
+            if (func == reinterpret_cast<void *>(spm::evt_item::evt_item_entry) && length >= 3)
+                return spm::evtmgr_cmd::evtGetValue(evt, p[3]);
+        }
+        p += 1 + length;
+    }
+    return 0;
+}
+
+/*
+    Shops' "is there room in the bag?" check: an item bound for key items (the first Fire Burst during
+    Peach's chain) can be bought with a full bag (user, 2026-12-04).
+*/
+static s32 (*checkFreeUseItemReal)(spm::evtmgr::EvtEntry * evt, bool isFirstCall);
+static s32 checkFreeUseItemHook(spm::evtmgr::EvtEntry * evt, bool isFirstCall)
+{
+    s32 itemId = upcomingGivenItem(evt);  // before the result, which may overwrite the item's variable
+    s32 ret = checkFreeUseItemReal(evt, isFirstCall);
+    s32 out = evt->pCurData[0];
+    if (spm::evtmgr_cmd::evtGetValue(evt, out) == 0 && itemId > 0 && wouldKeepAsKeyItem(itemId))
+    {
+        spm::evtmgr_cmd::evtSetValue(evt, out, 1);
+        wii::os::OSReport("[spmap] joins: bag full, item %d allowed (goes to key items)\n", itemId);
+    }
+    return ret;
+}
+
+/*
+    Saffron's "anything to cook?" check counts only the bag: during Peach's chain the key Fire Burst
+    counts too, so she cooks it with an empty bag.
+*/
+static s32 (*countUseItemsReal)(spm::evtmgr::EvtEntry * evt, bool isFirstCall);
+static s32 countUseItemsHook(spm::evtmgr::EvtEntry * evt, bool isFirstCall)
+{
+    s32 ret = countUseItemsReal(evt, isFirstCall);
+    s32 out = evt->pCurData[0];
+    if (evt->scriptStart == spm::evt_shop::saffronCookingScript && chainOpen()
+        && hasKeyItem(ITEM_FIRE_BURST) && spm::evtmgr_cmd::evtGetValue(evt, out) == 0)
+        spm::evtmgr_cmd::evtSetValue(evt, out, 1);
+    return ret;
 }
 
 // The game's "has this item" test (Saffron's and Peach's scripts use it): a Fire Burst or Spicy Soup
@@ -513,12 +598,55 @@ static void applyPatch(const Patch & p, EvtScriptCode * at)
     }
 }
 
+// ---- The pause menu's Characters list ----
+
+// The list the pause menu draws: rows of {selectable, item ID, index}
+struct PauseListRow
+{
+    u8 selectable;
+    s32 itemId;
+    s32 index;
+};
+struct PauseList
+{
+    PauseListRow * rows;
+    s32 count;
+};
+
+// How far a row of the pause menu's lists is lowered. Vanilla lowers Luigi's row 3 units, to leave
+// room under Bowser's tall icon, which is always just above him there. Characters come in the order
+// they're received here, so every row after Bowser's is lowered instead, whoever's in it (user,
+// 2026-12-06: Luigi before Peach left too little room under Luigi).
+static f32 pauseListRowOffset(const PauseList * list, s32 row)
+{
+    for (s32 i = 0; i < row && i < list->count; i++)
+        if (list->rows[i].itemId == CHARACTER_ITEM_BASE + CHARACTER_BOWSER)
+            return -3.0f;
+    return 0.0f;
+}
+
+static void patchPauseListRows()
+{
+    u32 * at = game_addresses::pause_list_row_offset;
+    if (at[0] != 0x80190000 || at[3] != 0x2C0000DB)  // "lwz r0, 0(r25)" ... "cmpwi r0, 0xdb"
+        return;
+    game_mode::writeInstruction(&at[0], 0x7F23CB78);  // mr r3, r25 (the list)
+    game_mode::writeInstruction(&at[1], 0x7F84E378);  // mr r4, r28 (the row)
+    game_mode::writeBranch(&at[2], reinterpret_cast<void *>(pauseListRowOffset), true);
+    game_mode::writeInstruction(&at[3], 0xFEE00890);  // fmr f23, f1 (the row's offset)
+    game_mode::writeInstruction(&at[4], 0x80790000);  // lwz r3, 0(r25)
+    game_mode::writeInstruction(&at[5], 0x7C63EA14);  // add r3, r3, r29 (the row, as before)
+}
+
 void init()
 {
+    patchPauseListRows();
     pouchCheckHaveItemReal = game_mode::hook(spm::mario_pouch::pouchCheckHaveItem, pouchCheckHaveItemHook);
     pouchRemoveItemReal = game_mode::hook(spm::mario_pouch::pouchRemoveItem, pouchRemoveItemHook);
     pouchRemoveItemIdxReal = game_mode::hook(spm::mario_pouch::pouchRemoveItemIdx, pouchRemoveItemIdxHook);
     itemSelectMenuReal = game_mode::hook(spm::evt_sub::evt_sub_item_select_menu, itemSelectMenuHook);
+    checkFreeUseItemReal = game_mode::hook(spm::evt_pouch::evt_pouch_check_free_use_item, checkFreeUseItemHook);
+    countUseItemsReal = game_mode::hook(spm::evt_pouch::evt_pouch_count_use_items, countUseItemsHook);
     for (auto & p : sPatches)
         applyPatch(p, relfScript(p.offset));
     EvtScriptCode * saffron = const_cast<EvtScriptCode *>(spm::evt_shop::saffronCookingScript);

@@ -21,4 +21,11 @@ namespace mod::sound_effect_shuffle {
 // Hooks the game's sound effect functions. Call once at startup.
 void init();
 
+// Plays the sound archive's sound number `sound` (one the patcher added, which has no name in the game's
+// effect list), never shuffled.
+void playArchiveSound(u16 sound);
+
+// Every frame: puts back the effect entry playArchiveSound borrowed, once its sound has started.
+void tick();
+
 }

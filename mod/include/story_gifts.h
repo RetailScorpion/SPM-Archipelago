@@ -3,7 +3,7 @@
 #include <common.h>
 
 /*
-    Story gift locations: eight things the story gives you that the randomizer turns into locations.
+    Story gift locations: things the story gives you that the randomizer turns into locations.
       - Peach joining (Flipside, after her revival: see character_joins)
       - Luigi joining (the Underwhere, 7-1: see character_joins)
       - the Helmet (vanilla: Merlon's Goldfish Bowl quest in the hub; here: given on first entering a
@@ -16,6 +16,8 @@
       - Bowser rejoining in 7-2 (an2_04, after his fight) and Peach rejoining in 7-3 (an3_06, talking
         to her): vanilla gives the character back, which characters as items made pointless
         (user, 2026-11-05). See character_joins
+      - the Whacka Bump (5-1, gn1_01): the first time Mario hits the Whacka (user, 2026-12-08). His
+        later hits drop their vanilla bumps. See whacka_bump
 
     Each is collected once. Like the Pixl joins, each has its own save flag (AP_GSWF_GIFT) that says
     whether it has been collected, so it doesn't depend on story values. Collecting it gives whatever
@@ -39,6 +41,7 @@ enum Gift
     GIFT_BROBOT,
     GIFT_BOWSER_REUNION,
     GIFT_PEACH_REUNION,
+    GIFT_WHACKA,  // from here on, the flags and mailbox entries are the "late" ones (save_data.h)
 };
 
 // Collects a gift location if it isn't collected yet: sets its flag and gives what was placed

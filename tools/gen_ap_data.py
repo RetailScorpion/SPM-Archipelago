@@ -54,6 +54,7 @@ AP_GSWF_BASE = 7168
 AP_GSWF_JOIN_BASE = AP_GSWF_BASE + 1          # + Pixl item id - 221 (Thoreau .. Dashell: 11 flags)
 AP_GSWF_LOC_BASE = AP_GSWF_BASE + 32          # unflagged key spots, in KEY_SPOTS order
 AP_GSWF_GIFT_BASE = AP_GSWF_BASE + 16         # story gifts, in GIFTS order (mod/source/story_gifts.cpp sGifts)
+AP_GSWF_LATE_GIFT_BASE = AP_GSWF_BASE + 940   # story gifts 8 on (save_data.h AP_GSWF_LATE_GIFT_BASE)
 AP_GSWF_CHAPTER_HEART_BASE = AP_GSWF_BASE + 1008  # + chapter - 1 (mod save_data.h AP_GSWF_CHAPTER_HEART)
 
 # The Pure Heart each of Chapters 1-7 ends with (Chapter N: heart N + 1), and the map of its scene
@@ -117,6 +118,11 @@ LATE_SPOTS = [
 # on): listed after every other location so earlier location ids don't change (user, 2026-11-05)
 LATE_GIFTS = [(82, "an2_04", "Bowser rejoins", "after the fight with Bowser in 7-2"),
               (82, "an3_06", "Peach rejoins", "talk to Peach in 7-3")]
+
+# Story gifts added after the tattle checks, the mod's gifts 8 on (story_gifts.h GIFT_WHACKA on), with
+# flags from AP_GSWF_LATE_GIFT_BASE: listed last so earlier location ids don't change. The Whacka Bump:
+# the first hit on the Whacka in 5-1 (user, 2026-12-08); only gn1_01 has him
+LATER_GIFTS = [(106, "gn1_01", None, "hit the Whacka (his first bump; later hits drop vanilla bumps)")]
 
 PIXLS = {221: ("Thoreau", "he2_07"), 222: ("Boomer", "mi1_07"), 223: ("Slim", "mi3_01"),
          224: ("Thudley", "ta2_04"), 225: ("Carrie", "ta4_12"), 226: ("Fleep", "sp2_01"),
@@ -285,7 +291,7 @@ def tattle_kinds(names):
     return [(card, names[card].removesuffix(" Card"), sorted(maps_of[card])) for card in sorted(maps_of)]
 
 
-def write_mod_flags(flags, path=OUT_H, tattle_cards=()):
+def write_mod_flags(flags, path=OUT_H, tattle_cards=(), offline_flags=()):
     """Writes the mod's list of location save flags, in location order (offline_checks)."""
     body = ", ".join(str(x) for x in flags)
     lines = ["#pragma once", "",
@@ -294,10 +300,13 @@ def write_mod_flags(flags, path=OUT_H, tattle_cards=()):
              "#include <common.h>", "",
              "namespace mod::location_flags {", "",
              f"constexpr s32 LOCATION_COUNT = {len(flags)};", "",
-             "// The locations before the tattle checks: the only ones that can be collected offline (a tattle",
-             "// check needs the client's settings), so the only ones offline_checks keeps a bit for",
-             f"constexpr s32 OFFLINE_LOCATION_COUNT = {len(flags) - len(tattle_cards)};", "",
+             "// The locations besides the tattle checks: the only ones that can be collected offline (a tattle",
+             "// check needs the client's settings), so the only ones offline_checks keeps a bit for. Their",
+             "// flags in location order: a location's offline bit is its position here (game_link.py",
+             "// Mailbox.offline_checks), not its Archipelago id",
+             f"constexpr s32 OFFLINE_LOCATION_COUNT = {len(offline_flags)};", "",
              f"constexpr u16 FLAGS[LOCATION_COUNT] = {{{body}}};", "",
+             f"constexpr u16 OFFLINE_FLAGS[OFFLINE_LOCATION_COUNT] = {{{', '.join(str(x) for x in offline_flags)}}};", "",
              "// Tattle checks: each kind's catch card item, in kind order (its flag is AP_GSWF_TATTLE_BASE + kind)",
              f"constexpr s32 TATTLE_KIND_COUNT = {len(tattle_cards)};", "",
              f"constexpr u16 TATTLE_CARDS[TATTLE_KIND_COUNT] = {{{', '.join(str(c) for c in tattle_cards)}}};", "",
@@ -396,6 +405,11 @@ def main():
                           "flag": AP_GSWF_TATTLE_BASE + k, "label": enemy, "patches": [], "pos": None,
                           "where": f"tattle a {enemy} with Tatl (in {', '.join(maps)})", "card": card})
 
+    # Story gifts added after the tattles, last so every earlier location keeps its id
+    for j, (item, map_name, label, how) in enumerate(LATER_GIFTS):
+        locations.append({"kind": "gift", "map": map_name, "item": item, "flag": AP_GSWF_LATE_GIFT_BASE + j,
+                          "label": label, "patches": [], "where": how, "pos": None})
+
     # Names: "<level> - <vanilla item> (<map>)", numbered when one map has several of the same item
     seen = {}
     for loc in locations:
@@ -452,7 +466,8 @@ def main():
         f.write("}\n")
 
     write_mod_flags([loc["flag"] for loc in locations],
-                    tattle_cards=[loc["card"] for loc in locations if loc["kind"] == "tattle"])
+                    tattle_cards=[loc["card"] for loc in locations if loc["kind"] == "tattle"],
+                    offline_flags=[loc["flag"] for loc in locations if loc["kind"] != "tattle"])
 
     counts = {}
     for loc in locations:

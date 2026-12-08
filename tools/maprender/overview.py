@@ -321,7 +321,7 @@ VIEWER = r"""<!doctype html>
 <style>
 body{margin:0;font:14px sans-serif;background:#18181e;color:#eee}
 #bar{position:fixed;top:0;left:0;right:0;z-index:5;background:#26262e;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-header{padding:8px 12px}
+header{padding:2px 10px 6px}
 button{margin:2px;background:#33333d;color:#eee;border:1px solid #555;padding:4px 8px;cursor:pointer}
 button.on{background:#556}
 #wrap{position:relative;display:inline-block}
@@ -354,7 +354,7 @@ button.on{background:#556}
 .small .boss{max-width:40px;max-height:40px}
 .chk.done{opacity:.25;filter:grayscale(1)}
 #info{padding:6px 12px;min-height:20px;background:#1f1f26}
-#ap{float:right;padding:6px 12px}
+#ap{text-align:right;padding:6px 12px 0}  /* its own row, so the tabs below get the full width */
 #ap input{background:#18181e;color:#eee;border:1px solid #555;padding:3px 6px;width:130px}
 #ap input.slot{width:110px}#ap input.pw{width:80px}
 #apstate{display:inline-block;width:10px;height:10px;border-radius:50%;background:#666;margin:0 4px 0 8px}
@@ -531,7 +531,7 @@ function showArea(a, focusRoom){
     const R = G.rooms[c.room], [x, y, w, h] = box;
     marker(c, x + c.px[0] * w / R.width, y + c.px[1] * h / R.height);
   }
-  placeMario(); drawBosses(); drawLocks();
+  placeMario(); drawBosses(); drawLocks(); fitMap();
 }
 // focusDoor: the door Mario comes out of (the name the door he went through leads to); it's centred
 function showRoom(r, focusDoor){
@@ -568,7 +568,7 @@ function showRoom(r, focusDoor){
     wrap.appendChild(e);
   }
   for (const c of C) if (c.room === r) marker(c, c.px[0], c.px[1]);
-  placeMario(); drawBosses(); drawLocks();
+  placeMario(); drawBosses(); drawLocks(); fitMap();
   if (target) {
     target.classList.add('flash');
     setTimeout(() => target.scrollIntoView({block: 'center', inline: 'center'}), 0);
@@ -749,6 +749,7 @@ const PANELS = {items: itemsBox, coords: coordsBox, tracker: trackerBox};
 function syncSide(){
   side.classList.toggle('open', Object.values(PANELS).some(p => p.classList.contains('open')));
   side.style.top = bar.offsetHeight + 'px';
+  fitMap();
 }
 function togglePanel(name){
   PANELS[name].classList.toggle('open');
@@ -1016,6 +1017,47 @@ for (const [name, label] of [['items', 'Items'], ['coords', 'Coords'], ['tracker
 }
 { const b = document.createElement('button'); b.textContent = 'Follow Mario'; b.title = 'Open the room Mario is in and keep him in the middle';
   b.onclick = () => setFollow(!follow); tabs.appendChild(b); followButton = b; b.classList.toggle('on', follow); }
+// Fullscreen: the tracker window asks pywebview (the page can't fill the screen there by itself);
+// a browser uses the page's own fullscreen. F11 toggles, Escape leaves.
+var fullscreenButton, windowFull = false;  // var: fitMap runs before this line on the first showRoom
+function inWindow(){ return !!(window.pywebview && window.pywebview.api && window.pywebview.api.toggle_fullscreen); }
+function isFull(){ return inWindow() ? windowFull : !!document.fullscreenElement; }
+function showFull() { fullscreenButton.classList.toggle('on', isFull());
+  fullscreenButton.textContent = isFull() ? 'Exit fullscreen' : 'Fullscreen'; fitMap(); }
+// In fullscreen the map is blown up to fill the space under the bar and beside the side column, and
+// centred across. One that fits both ways grows until it meets an edge; one too tall (or too wide) grows to
+// the full width (or height) and scrolls the other way; one too big both ways stays as it is.
+function fitMap(){
+  const img = wrap.querySelector('img.map'); if (!img) return;
+  const iw = +img.getAttribute('width'), ih = +img.getAttribute('height');
+  let z = 1, pad = 0;
+  if (isFull()) {
+    const sideW = side.classList.contains('open') ? side.offsetWidth : 0;
+    const w = window.innerWidth - sideW, h = window.innerHeight - bar.offsetHeight;  // as if no scrollbars
+    const fw = (w - 4) / iw, fh = (h - 6) / ih;
+    z = fw >= 1 && fh >= 1 ? Math.min(fw, fh)
+      : Math.max(1, fh < 1 ? fw - 17 / iw : fh - 17 / ih);  // room for the scrollbar it then gets
+    pad = Math.max(0, (w - (ih * z > h ? 17 : 0) - iw * z) / 2);  // less the scrollbar, if it scrolls down
+  }
+  // A transform rather than CSS zoom: zoom made the page far wider than the map (scrollbars). The margins
+  // give the page the map's scaled size, since a transform doesn't change the layout.
+  Object.assign(wrap.style, z === 1 ? {transform: '', marginRight: '', marginBottom: ''}
+    : {transform: `scale(${z})`, transformOrigin: '0 0', marginRight: iw * (z - 1) + 'px', marginBottom: ih * (z - 1) + 'px'});
+  wrap.style.marginLeft = pad ? pad + 'px' : '';
+}
+window.addEventListener('resize', fitMap);
+function toggleFullscreen() {
+  if (inWindow()) { windowFull = !windowFull; window.pywebview.api.toggle_fullscreen(); showFull(); return; }
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', showFull);
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'F11') { ev.preventDefault(); toggleFullscreen(); }
+  else if (ev.key === 'Escape' && inWindow() && windowFull) toggleFullscreen();
+});
+{ const b = document.createElement('button'); b.textContent = 'Fullscreen'; b.title = 'Fill the screen with the map (F11)';
+  b.onclick = toggleFullscreen; tabs.appendChild(b); fullscreenButton = b; }
 syncSide();
 drawItems();
 askDefaultNeeds();  // what each check needs, by default settings until connected

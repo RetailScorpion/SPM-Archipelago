@@ -23,7 +23,7 @@
 namespace mod::mailbox {
 
 #define MAILBOX_MAGIC "SPMAP_MAILBOX_v1"
-#define MAILBOX_VERSION 24
+#define MAILBOX_VERSION 25
 
 #define MAILBOX_RECV_SIZE 16  // items from the server waiting to be given
 #define MAILBOX_SENT_SIZE 32  // locations waiting to be read by the client
@@ -144,8 +144,12 @@ struct Mailbox
 /* 0x1B0 */ u32 deathLinkOn;      // written by the mod
 /* 0x1B4 */ u32 deathsSent;       // written by the mod
 /* 0x1B8 */ u32 deathsReceived;   // written by the client
+
+    // What each later story gift location holds (story_gifts GIFT_WHACKA on, index = gift - 8), like
+    // giftItems, which is full. Written by the client
+/* 0x1BC */ u16 lateGiftItems[8];
 };
-static_assert(sizeof(Mailbox) == 0x1BC);
+static_assert(sizeof(Mailbox) == 0x1CC);
 
 // seedFlags: 7-3's big cloud is there from the start (big_cloud_requires_peach_reunion off)
 #define SEED_FLAG_BIG_CLOUD_EARLY 0x1

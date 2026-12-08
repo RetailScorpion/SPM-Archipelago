@@ -31,10 +31,11 @@ Depending on your YAML options:
 - **Items** in chests and lying around in levels and the towns, and optionally **catch cards**.
 - **Pure Hearts** (`shuffle_pure_hearts`): the heart at the end of each of Chapters 1-7 is a location, and the hearts that open closed doors are in the item pool.
 - **Characters** (`randomize_characters`): Peach, Luigi and Bowser. Their join scenes are locations either way. You can also start as someone other than Mario (`starting_character`); Mario then becomes an item to find.
-- **Story moments** that are locations: Bestovius's flip lesson (1-1), Peach in Flipside (bring her a Spicy Soup: Saffron cooks one from a Fire Burst), Bowser after his fight in 3-1, Luigi in the Underwhere (7-1) and beating Brobot L-type (end of Chapter 6).
+- **Story moments** that are locations: Bestovius's flip lesson (1-1), Peach in Flipside (bring her a Spicy Soup: Saffron cooks one from a Fire Burst), Bowser after his fight in 3-1, Luigi in the Underwhere (7-1), beating Brobot L-type (end of Chapter 6) and the first hit on the Whacka (5-1; later hits drop ordinary Whacka Bumps).
 - **Tattle checks** (`tattle_checks`): adds Tatl, a Pixl to find, and one check per kind of enemy. With Tatl out, press 1, move her over an enemy with the arrow buttons, and press 1 again.
 - **Progressive Wallet** (`progressive_wallet`): you start able to carry 99 coins, and each wallet raises the limit (200, 500, 999, and optionally no limit).
 - **The Save Block** (`save_block`): a key item that saves your game from the key item menu, anywhere except the Pits. You start with it by default.
+- **Farore's Wind** (`farores_wind`): a key item that works as in Ocarina of Time, anywhere in the game. Use it from the key item menu to set a warp point where you stand (free), then use it again to return there (25 coins) or dispel the point. Shuffled by default.
 - **Cursya Traps** (`trap_percentage`): they look like a key item you haven't found, give nothing ("You are a FOOL!") and put a random Cursya curse on Mario.
 - **Sammer's Kingdom:** `sammer_duels` sets how many duels play in each part (the seed picks which). King Sammer's seven Catch Card rewards after the 100th duel are locations; `sammer_gauntlet` decides whether they can hold anything important.
 
@@ -67,6 +68,7 @@ Items for other worlds show up as the Archipelago icon (grey for filler). Items 
   | Hold 2 for rapid fire Squirps | on | Holding 2 keeps firing |
   | No ninjas in Sammer duels | on | Hides the ninjas in Sammer's Kingdom |
   | Highlight Dorguy answers | on | The right answers in 7-2's quizzes show in red |
+  | Boss health bars | on | A bar over each boss and mini-boss (O'Chunks, Bowser...): green for its health, red for the damage taken |
   | Death Link | off | When Mario dies, everyone else with Death Link dies too, and their deaths hit Mario for 999 damage. A new file starts with the YAML's `death_link` |
 
 - **Fast travel:** in the pause menu's Chapters tab, pick a section you've reached and press 2 to go there.

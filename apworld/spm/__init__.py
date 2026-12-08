@@ -18,7 +18,7 @@ from worlds.LauncherComponents import Component, Type, components, icon_paths, l
 
 from . import rules
 from .data import ID_BASE
-from .items import (CHARACTERS, FILLER_WEIGHTS, GAME, HEART_8, ITEM_NAME_TO_ID, MARIO_ITEM, SAVE_BLOCK_ITEM, TATL_ITEM, TOWER_CHAPTERS, TRAP_ITEM, VICTORY_ITEM, WALLET_ITEM, FIRE_BURST_ITEM,
+from .items import (FARORE_ITEM, CHARACTERS, FILLER_WEIGHTS, GAME, HEART_8, ITEM_NAME_TO_ID, MARIO_ITEM, SAVE_BLOCK_ITEM, TATL_ITEM, TOWER_CHAPTERS, TRAP_ITEM, VICTORY_ITEM, WALLET_ITEM, FIRE_BURST_ITEM,
                     SPMItem, create_item, vanilla_item_name)
 from .locations import LOCATION_LIST, location_id
 from .options import SPMOptions
@@ -282,6 +282,11 @@ class SPMWorld(World):
             added.append(self.create_item(SAVE_BLOCK_ITEM))
         elif save_block == save_block.option_start_with:
             self.multiworld.push_precollected(self.create_item(SAVE_BLOCK_ITEM))
+        farores_wind = self.options.farores_wind
+        if farores_wind == farores_wind.option_shuffle:
+            added.append(self.create_item(FARORE_ITEM))
+        elif farores_wind == farores_wind.option_start_with:
+            self.multiworld.push_precollected(self.create_item(FARORE_ITEM))
 
         self.make_room(pool, kept, len(added))
 
@@ -342,4 +347,5 @@ class SPMWorld(World):
                 # for the map tracker (tracker_logic.py, and its items tab)
                 "brobot_with_fleep": bool(self.options.brobot_with_fleep.value),
                 "bowser_with_items": bool(self.options.bowser_with_items.value),
-                "save_block": self.options.save_block.value}
+                "save_block": self.options.save_block.value,
+                "farores_wind": self.options.farores_wind.value}

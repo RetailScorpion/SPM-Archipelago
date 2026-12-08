@@ -19,6 +19,15 @@ MOD_REL = os.path.join(ROOT, "mod", "out", "us0.rel")
 LOADER = os.path.join(ROOT, "ref", "spm-rel-loader", "spm-rel-loader", "loader", "loader us0.txt")
 BIN = os.path.join(SRC, "bin")
 OPTIONS_BUTTON = os.path.join(ROOT, "assets", "pause", "options_button.png")  # the pause menu's Options button
+SOUNDS = os.path.join(ROOT, "assets", "sounds")  # MIDI files the patcher turns into sounds (sound_patch.py)
+
+
+def copy_sounds(bin_folder: str):
+    """Copies the sound MIDI files into the patcher's bin/ (also used by tools/make_dev_disc.py)."""
+    os.makedirs(bin_folder, exist_ok=True)
+    for name in os.listdir(SOUNDS):
+        if name.lower().endswith(".mid"):
+            shutil.copyfile(os.path.join(SOUNDS, name), os.path.join(bin_folder, name))
 
 
 MAPS = os.path.join(ROOT, "build", "maps")
@@ -71,6 +80,7 @@ def main():
     os.makedirs(BIN, exist_ok=True)
     shutil.copyfile(MOD_REL, os.path.join(BIN, "mod.rel"))
     shutil.copyfile(LOADER, os.path.join(BIN, "loader_us0.txt"))
+    copy_sounds(BIN)
     subprocess.run([sys.executable, "-E", os.path.join(ROOT, "tools", "wicon.py")], check=True)
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     from tpl import encode_rgb5a3

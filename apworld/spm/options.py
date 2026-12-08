@@ -195,6 +195,20 @@ class SaveBlock(Choice):
     default = 1
 
 
+class FaroresWind(Choice):
+    """Farore's Wind: a key item that works as in Ocarina of Time, anywhere in the game. Use it from the
+    key item menu to set a warp point where you stand (free); use it again to return to that point
+    (25 coins) or dispel it.
+    shuffle: it's somewhere in the multiworld.
+    start_with: you have it from the start.
+    off: there's no Farore's Wind."""
+    display_name = "Farore's Wind"
+    option_shuffle = 0
+    option_start_with = 1
+    option_off = 2
+    default = 0
+
+
 class ShufflePureHearts(DefaultOnToggle):
     """The Pure Heart each of Chapters 1-7 ends with is a location.
     On: every chapter's heart is anywhere in the multiworld, and those locations can hold anything.
@@ -333,6 +347,7 @@ class SPMOptions(PerGameCommonOptions):
     starting_chapter_max: StartingChapterMax
     trap_percentage: TrapPercentage
     save_block: SaveBlock
+    farores_wind: FaroresWind
     shuffle_pure_hearts: ShufflePureHearts
     castle_requirement: CastleRequirement
     castle_chapters: CastleChapters

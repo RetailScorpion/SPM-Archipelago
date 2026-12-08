@@ -107,7 +107,8 @@ BEATS_BOWSER_7_2 = [["Carrie"], ["Boomer"], ["Cudge"]]
 NEEDS_100_COIN_WALLET = ("4-2 Planet Blobule - Fleep joins (sp2_01)",)
 KNOCKS_FRUIT = [["Thudley"], ["Cudge"], ["Boomer"]]  # knocks fruit off the trees (7-3's apples)
 BREAKS_BLOCKS = [["Cudge"], ["Thudley"], ["Boomer"]]                       # breaks a wall of blocks
-BLOCKS_AND_SLIM_OR_DOTTIE = [b + [p] for b in BREAKS_BLOCKS for p in ("Slim", "Dottie")]  # 4-2 (sp2_04, sp2_08)
+# 4-2 (sp2_04, sp2_08): a block breaker and Slim, Dottie or Luigi (Luigi added, user, 2026-12-08)
+BLOCKS_AND_SLIM_DOTTIE_OR_LUIGI = [b + [p] for b in BREAKS_BLOCKS for p in ("Slim", "Dottie", "Luigi")]
 CROSSES_1_2_GAP = [["Thoreau"], ["Peach"]]  # Watchitt's bridge (Thoreau gets it built) or Peach's float
 CROSSES_5_1_GAP = [["Peach"], ["Luigi"]]  # 5-1's gap: Peach's float or Luigi's high jump (user, 2026-11-14)
 # Flipside's Peach check (her revival: Saffron's Spicy Soup) needs a Fire Burst: one found in the game,
@@ -171,7 +172,7 @@ ROOM_NEEDS = [
     # of ta1_01's own checks are before it isn't mapped, so all of 3-1 (and through the section rule, all of
     # Chapter 3) needs someone who gets past it
     (("ta1_",), GETS_OVER_TALL_PIPE),
-    # Chapter 5: everything is past a gap, except Cooking Disk 6 in its first room (below): Peach floats
+    # Chapter 5: everything is past a gap, except Cooking Disk 6 and the Whacka in its first room (below): Peach floats
     # over it, Luigi's high jump reaches it (user, 2026-11-14)
     (("gn2_", "gn3_", "gn4_"), CROSSES_5_1_GAP),
     (("gn1_02", "gn1_03", "gn1_04", "gn1_05", "gn1_06"), CROSSES_5_1_GAP),
@@ -324,8 +325,8 @@ LOCATION_NEEDS = {
     "3-4 Fort Francis - Fort Key (ta4_11)": [["Carrie"]],
     # 4-2: the outhouse takes the Ancient Clue (sp2_08, unshuffled), which is past the wall of blocks
     # and needs Slim or Dottie as well (user, 2026-11-16); Space Food (sp2_04) needs the same (user, 2026-11-16)
-    "4-2 Planet Blobule - Fleep joins (sp2_01)": BLOCKS_AND_SLIM_OR_DOTTIE,
-    "4-2 Planet Blobule - Space Food (sp2_04)": BLOCKS_AND_SLIM_OR_DOTTIE,
+    "4-2 Planet Blobule - Fleep joins (sp2_01)": BLOCKS_AND_SLIM_DOTTIE_OR_LUIGI,
+    "4-2 Planet Blobule - Space Food (sp2_04)": BLOCKS_AND_SLIM_DOTTIE_OR_LUIGI,
     # 2-1: the checks besides Boomer's join and the Door Key need Boomer (user, 2026-11-13; 2-2 to 2-4
     # through SECTION_END_NEEDS)
     "2-1 Gloam Valley - Shlurp Card (mi1_04)": [["Boomer"]],
@@ -338,6 +339,8 @@ LOCATION_NEEDS = {
     "1-4 Yold Ruins - Ruins Key (he4_05)": [["Luigi", "Dottie"], ["Thoreau"]],
     # 5-1: Cooking Disk 6 in the first room needs Dottie (not Peach), and Mario as well (user, 2026-11-16)
     "5-1 Downtown of Crag - Cooking Disk 6 (gn1_01)": [["Dottie", MARIO_ITEM]],
+    # 5-1: the Whacka (gn1_01, his first bump) needs the same as Cooking Disk 6 (user, 2026-12-08)
+    "5-1 Downtown of Crag - Whacka Bump (gn1_01)": [["Dottie", MARIO_ITEM]],
     # 5-2: Cudge's stone takes the three tablets
     "5-2 Gap of Crag - Cudge joins (gn2_02)": [["Water Tablet", "Stone Tablet", "Fire Tablet"]],
     # 5-2: the Fire Tablet's spot needs Bowser (user, 2026-11-05) and Mario (user, 2026-11-16)
@@ -482,6 +485,9 @@ SECTION_END_NEEDS = {
     # 2-1's Star Block (mi1_04): every Chapter 2 check after Boomer's join and 2-1's Door Key needs Boomer
     # (user, 2026-11-13), so 2-2 to 2-4 need him through this
     "mi1_04": [["Boomer"]],
+    # 2-3's Star Block (mi3_06): getting to 2-4 needs Slim (user, 2026-12-08). Paying Merlee's vault its
+    # million coins also works, but the user ruled that unreasonable (maybe a masochistic option someday)
+    "mi3_06": [["Slim"]],
 }
 
 

@@ -6,6 +6,7 @@
 #include <spm/mario_pouch.h>
 #include <wii/os.h>
 
+#include "farores_wind.h"
 #include "game_mode.h"
 #include "archipelago_item.h"
 #include "code_patching.h"
@@ -44,6 +45,7 @@ static s32 sDeliveringItem = NO_ITEM;
 static bool sDeliveringLocal;
 // Whether that item is a Progressive Wallet (spawned as the Archipelago item with the wallet's picture)
 static bool sDeliveringWallet;
+static bool sDeliveringFarore;  // Farore's Wind, likewise (farores_wind)
 // The Pure Heart that item is (1-8; spawned as the Archipelago item with the heart's icon), or 0
 static s32 sDeliveringHeart;
 // Frames left before the next delivery
@@ -95,6 +97,9 @@ static void deliveryDone()
     if (sDeliveringWallet)
         wallet::giveWallet();
     sDeliveringWallet = false;
+    if (sDeliveringFarore)
+        farores_wind::give();
+    sDeliveringFarore = false;
     if (sDeliveringHeart != 0)
         pure_hearts::giveHeart(sDeliveringHeart);
     sDeliveringHeart = 0;
@@ -156,6 +161,8 @@ void tick()
         s32 found = itemId & ~RECV_ALREADY_GIVEN;
         if (found == WALLET_ITEM_ID)
             wallet::giveWallet();
+        if (found == farores_wind::FARORE_ITEM_ID)
+            farores_wind::give();
         // A Pure Heart found here was the Archipelago item's item-get ("You got Pure Heart N!"): its
         // door opens now
         if (pure_hearts::isHeartItem(found))
@@ -192,6 +199,17 @@ void tick()
         sDeliveringWallet = true;
         spawnOnMario(archipelago_item::AP_ITEM_ID);
         wii::os::OSReport("[spmap] spawned received wallet\n");
+        return;
+    }
+
+    // Farore's Wind isn't a game item either: the Archipelago item's item-get with its picture, then it
+    // goes into the key items (deliveryDone)
+    if (!local && itemId == farores_wind::FARORE_ITEM_ID)
+    {
+        archipelago_item::armFarore();
+        sDeliveringFarore = true;
+        spawnOnMario(archipelago_item::AP_ITEM_ID);
+        wii::os::OSReport("[spmap] spawned received Farore's Wind\n");
         return;
     }
 
@@ -233,11 +251,13 @@ void giveLocal(s32 itemId)
 
 void onMapChange()
 {
+    key_item_storage::orderKeyItems();
     if (sDeliveringItem != NO_ITEM)
     {
         wii::os::OSReport("[spmap] received item %d not collected before map change, will respawn\n", sDeliveringItem);
         sDeliveringItem = NO_ITEM;
         sDeliveringWallet = false;
+        sDeliveringFarore = false;
         sDeliveringHeart = 0;
     }
 }
@@ -304,6 +324,8 @@ static bool pouchAddItemHook(s32 itemId)
         return true;
 
     bool added = pouchAddItemReal(itemId);
+    if (isKeyItem(itemId))
+        key_item_storage::orderKeyItems();
     if (isPixl(itemId))
         pixl_joins::repairPixlSelection();
     if (itemId == ITEM_ID_CHAR_START)

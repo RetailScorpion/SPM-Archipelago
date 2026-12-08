@@ -79,6 +79,7 @@ static const struct
     u32 offset;  // relF script section offset (relF.rel file offset - 0xAF300)
     s32 check;   // index in sChecks
     s32 value;   // RAISE/STEP: the value set
+    s32 from = 0;  // RAISE: the story value vanilla's scene starts from, when it isn't value - 1 (0: value - 1)
 } sPatches[] = {
     // 1-4 he4_05: the key's spawn; its pickup sets 43 (relF file 0xfa394, 0xf9f38)
     {TEST, 0x4b094, 0, 0},
@@ -93,11 +94,13 @@ static const struct
     {TEST, 0x9daa0, 3, 0},
     {RAISE, 0x9c3b8, 3, 146},
     // 5-3 gn3_01: Flint Cragley's spawn, his key scene (once both troops are found) and his talk;
-    // his scenes set 199 and 200 (0x16e518, 0x16ec50, 0x16c37c, 0x16ccdc, 0x16e1ac)
+    // his scenes set 199 and 200 (0x16e518, 0x16ec50, 0x16c37c, 0x16ccdc, 0x16e1ac). His first talk
+    // jumps from 196 (set on arriving) to 199: there's no 197 or 198 (user, 2026-12-08: raised only from
+    // 198, it never moved, and the cart rooms' blocks, shown below 199, stayed)
     {TEST, 0xbf218, 4, 0},
     {TEST, 0xbf950, 4, 0},
     {TEST, 0xbd07c, 4, 0},
-    {RAISE, 0xbd9dc, 4, 199},
+    {RAISE, 0xbd9dc, 4, 199, 196},
     {RAISE, 0xbeeac, 4, 200},
     // 5-4 gn4_10: the Card Key's spawn; its pickup sets 211 (0x177124, 0x176e5c)
     {TEST, 0xc7e24, 5, 0},
@@ -187,18 +190,27 @@ static const struct
     the scenes in between for good (4-2's hidden Door Key, with Fleep received, jumped to 146 past the
     Ancient Clue and Fleep's join; 5-4's Card Key jumped to 211 past gn4_02's lock: user, 2026-11-27),
     so then the step waits: raiseDeferred moves the chapter on once it reaches the step before.
+    The argument is from * STEP_PACK + value for a scene that starts further back than value - 1
+    (the steps between don't exist in vanilla).
 */
+#define STEP_PACK 10000  // ap_check_step's argument: check * STEP_PACK + value (ap_story_raise: from)
+
+static s32 raiseFrom(s32 value, s32 from)
+{
+    return from != 0 ? from : value - 1;
+}
+
 static EVT_DEFINE_USER_FUNC(ap_story_raise)
 {
     (void) isFirstCall;
-    s32 value = spm::evtmgr_cmd::evtGetValue(evt, evt->pCurData[0]);
+    s32 packed = spm::evtmgr_cmd::evtGetValue(evt, evt->pCurData[0]);
+    s32 value = packed % STEP_PACK;
+    s32 from = raiseFrom(value, packed / STEP_PACK);
     s32 & story = spm::spmario::gp->gsw0;
-    if (story == value - 1)
+    if (story >= from && story < value)
         story = value;
     return 2;
 }
-
-#define STEP_PACK 10000  // ap_check_step's argument: check * STEP_PACK + value
 
 static void setStage(u32 check, s32 value)
 {
@@ -238,7 +250,8 @@ static void raiseDeferred()
             if (patch.kind != RAISE)
                 continue;
             auto & check = sChecks[patch.check];
-            if (spm::swdrv::swGet(check.flag) && story_progress::getChapterValue(check.chapter) == patch.value - 1)
+            s32 value = story_progress::getChapterValue(check.chapter);
+            if (spm::swdrv::swGet(check.flag) && value >= raiseFrom(patch.value, patch.from) && value < patch.value)
             {
                 story_progress::advanceChapter(check.chapter, patch.value);
                 moved = true;
@@ -303,6 +316,8 @@ void init()
         if (patch.kind == RAISE)
         {
             game_mode::set<s32>(&at[1], reinterpret_cast<s32>(ap_story_raise));
+            if (patch.from != 0)
+                game_mode::set<s32>(&at[2], patch.from * STEP_PACK + patch.value);
         }
         else
         {

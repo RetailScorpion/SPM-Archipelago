@@ -72,6 +72,10 @@ void armTrap();
 // and "You got Progressive Wallet!".
 void armWallet();
 
+// Makes the next Archipelago item-get Farore's Wind (one received from the server): its picture and
+// "You got Farore's Wind!".
+void armFarore();
+
 // Makes the next Archipelago item-get Pure Heart `heart` (1-8) from the server: its own icon and "You got
 // Pure Heart N!" (user, 2026-11-08: a tattle check's heart arrived without a word).
 void armHeart(s32 heart);

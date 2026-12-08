@@ -31,7 +31,19 @@ AP_ICONS = [os.path.join(ROOT, "assets", "icons", "ap_progression.png"),
             os.path.join(ROOT, "assets", "icons", "throne_room_key.png"),
             # the Progressive Wallet, icon 410: Mario Party: Star Rush's Coin Bag (RetailScorpion's pick, 2026-11-08), from
             # the Super Mario Wiki (File:CoinBag_MPSR.png; credited in README.md)
-            os.path.join(ROOT, "assets", "icons", "progressive_wallet.png")]
+            os.path.join(ROOT, "assets", "icons", "progressive_wallet.png"),
+            # Farore's Wind, icon 411 (RetailScorpion's picture, 2026-12-06)
+            os.path.join(ROOT, "assets", "icons", "farores_wind.png"),
+            # Farore's Wind's warp point marker, icons 412 and 413: two glows drawn over each other, pulsing
+            # and turning opposite ways (RetailScorpion's pictures, 2026-12-06)
+            os.path.join(ROOT, "assets", "icons", "farore_point_rays.png"),
+            os.path.join(ROOT, "assets", "icons", "farore_point_star.png"),
+            # Tatl, drawn from pieces (mod tattle_checks.cpp): her upper and lower left wings (icons 414 and 415,
+            # turned to the concept's angles with the hinge at the bottom middle; the lower one upside down) and
+            # her body (416). RetailScorpion's pieces, 2026-12-06
+            os.path.join(ROOT, "assets", "icons", "tatl_wing_upper.png"),
+            os.path.join(ROOT, "assets", "icons", "tatl_wing_lower.png"),
+            os.path.join(ROOT, "assets", "icons", "tatl_body.png")]
 # Pictures drawn at another size than their PNG: each is cropped to what it shows, then shrunk to
 # this width, the size it's drawn at (the title logo is 380 wide)
 ICON_WIDTHS = {"archipelago_banner.png": 320, "archipelago_flower.png": 360}

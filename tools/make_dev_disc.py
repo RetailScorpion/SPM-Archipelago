@@ -4,6 +4,7 @@
     sys/main.dol   clean dol + rel-loader (tools/patch_dol.py)
     files/mod/mod.rel   the mod (mod/out/us0.rel)
     files/wicon.tpl, files/wicon.bin   item icons plus the Archipelago icons (tools/wicon.py)
+    files/sound/wiimario_snd.brsar   the sound archive with Tatl's sounds (patcher.patch_sounds)
     files/win/us/pause.tpl   the Options button (assets/pause/options_button.png)
     files/win/us/filesel.tpl   the file select's Options button (the disc's Back button, with tools/fileselect_lettering.py's lettering)
     files/mod/mod.rel   the mod, with its title screen text changed to DEV_TITLE
@@ -90,6 +91,11 @@ def main():
     fbutton = patcher.build_filesel_button(filesel_clean, fileselect_lettering.build().tobytes())
     open(os.path.join(DEV, filesel), "wb").write(patcher.patch_filesel(filesel_clean, fbutton))
     print("File select Options button added (picture 32)")
+    snd = os.path.join("files", "sound", "wiimario_snd.brsar")
+    from build_apworld import copy_sounds, BIN
+    copy_sounds(BIN)
+    open(os.path.join(DEV, snd), "wb").write(patcher.patch_sounds(open(os.path.join(CLEAN, snd), "rb").read()))
+    print("Tatl's sounds added to the sound archive")
 
     if not os.path.exists(REL):
         sys.exit(f"Mod not built yet: {REL} is missing (run configure.py and ninja in mod/)")

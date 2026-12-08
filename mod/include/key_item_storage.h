@@ -24,6 +24,10 @@ bool keyItemsFull();
 // Puts a key item in storage and shows the notice. Returns false if storage is full too.
 bool store(s32 itemId);
 
+// Puts the Return Pipe, the Save Block and Farore's Wind first in the key items, in that order, and
+// the rest after them in the order they came (user, 2026-12-06). Call after a key item is added.
+void orderKeyItems();
+
 // Shows a red notice on screen for a few seconds (also used for other messages, like the final
 // battle's requirement).
 void showNotice(const char * text);

@@ -160,6 +160,13 @@ Super Paper Mario:
     shuffle: 0
     start_with: 50
     off: 0
+  farores_wind:
+    # Farore's Wind: a key item that works as in Ocarina of Time, anywhere. Use it from the key item
+    # menu to set a warp point (free); use it again to return there (25 coins) or dispel it.
+    # shuffle: it's somewhere in the multiworld. start_with: you have it from the start. off: none.
+    shuffle: 50
+    start_with: 0
+    off: 0
   shuffle_pure_hearts:
     # The Pure Heart each of Chapters 1-7 ends with is a location.
     # true: the hearts for the chapters that start closed are anywhere; those locations hold anything.

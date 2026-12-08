@@ -345,6 +345,13 @@ class _Api:
     def logic(self, received, slot_data):
         return logic(received, slot_data)
 
+    def toggle_fullscreen(self):
+        if _window is not None:
+            _window.toggle_fullscreen()
+
+
+_window = None  # the tracker window, kept out of _Api so pywebview doesn't hand it to the page
+
 
 def _open_window(source) -> bool:
     """The map in its own window, if pywebview is there."""
@@ -360,7 +367,8 @@ def _open_window(source) -> bool:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", WINDOW_PORT), _handler(source))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     app_icon.use_own_taskbar_entry("SPMArchipelago.Tracker")
-    window = webview.create_window("SPM Tracker", f"http://127.0.0.1:{WINDOW_PORT}/viewer.html", js_api=_Api(),
+    global _window
+    window = _window = webview.create_window("SPM Tracker", f"http://127.0.0.1:{WINDOW_PORT}/viewer.html", js_api=_Api(),
                                    width=1400, height=900)
     # pywebview can't set a window icon on Windows (it shows python's): put ours on once the window is up
     window.events.shown += lambda: app_icon.set_window_icon("SPM Tracker")

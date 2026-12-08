@@ -12,6 +12,8 @@ APworld, say) applies the new version cleanly. It changes:
     read) and the title banner added
   - files/win/us/pause.tpl: the pause menu pictures, where the unused Maps button becomes Options
   - files/win/us/filesel.tpl: the file select pictures, with an Options button added (picture 32)
+  - files/sound/wiimario_snd.brsar: the sound archive, with Tatl's sounds added (sound_patch.py: made
+    from our MIDI files in bin/, played on one of the game's own sound effect instruments)
   - files/sound/custom/00.brstm, 01.brstm, ...: the player's custom songs (added; the folder is
     replaced each time), from the "Super Paper Mario Custom Songs" folder in the Archipelago folder,
     for the Music shuffle setting (install_custom_songs, below)
@@ -40,6 +42,7 @@ CLEAN_SHA1 = {
     "files/win/us/pause.tpl": "bf92332ad8d2ffbc167180eb44564d7eb87c73b9",
     "files/win/us/filesel.tpl": "259078f349df4090dba421cca72424eced1400dd",
     "files/a/MOBJ_save_block-": "615ad177e6f9734e753b99a0adefb84bc7ef3c3d",  # only read
+    "files/sound/wiimario_snd.brsar": "2421d079685a05d13230e54193ec1abb5182bb1f",
 }
 
 
@@ -627,6 +630,15 @@ def _read_clean(root: str, rel: str) -> bytes:
     return data
 
 
+def patch_sounds(archive: bytes) -> bytes:
+    """The sound archive with the randomizer's sounds added (sound_patch.py)."""
+    try:
+        from .sound_patch import add_tatl_sounds, TATL_SOUNDS
+    except ImportError:  # run as a plain module (tools/make_dev_disc.py)
+        from sound_patch import add_tatl_sounds, TATL_SOUNDS
+    return add_tatl_sounds(archive, [bundled(name) for name in TATL_SOUNDS])[0]
+
+
 def patch_folder(path: str) -> str:
     """Patches an extracted disc in place. Returns the main.dol to boot. (Custom songs are separate:
     install_custom_songs.)"""
@@ -648,6 +660,8 @@ def patch_folder(path: str) -> str:
     open(os.path.join(root, "files", "wicon.bin"), "wb").write(icon_bin)
     open(os.path.join(root, "files", "win", "us", "pause.tpl"), "wb").write(pause)
     open(os.path.join(root, "files", "win", "us", "filesel.tpl"), "wb").write(filesel)
+    sounds = patch_sounds(_original(root, "files/sound/wiimario_snd.brsar"))
+    open(os.path.join(root, "files", "sound", "wiimario_snd.brsar"), "wb").write(sounds)
     os.makedirs(os.path.join(root, "files", "mod"), exist_ok=True)
     open(os.path.join(root, "files", "mod", "mod.rel"), "wb").write(bundled("mod.rel"))
     return os.path.join(root, "sys", "main.dol")

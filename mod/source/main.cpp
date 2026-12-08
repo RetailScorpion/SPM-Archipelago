@@ -23,6 +23,7 @@
 #include "character_joins.h"
 #include "block_hints.h"
 #include "climb_speed.h"
+#include "boss_health_bars.h"
 #include "connection_status.h"
 #include "cutscene_skips.h"
 #include "elevator_skips.h"
@@ -65,6 +66,7 @@
 #include "connect_gate.h"
 #include "pose_waits.h"
 #include "pause_chapters.h"
+#include "farores_wind.h"
 #include "fast_travel.h"
 #include "wallet.h"
 #include "flopside_pipe.h"
@@ -193,7 +195,10 @@ static void gameFrame(spm::seqdrv::SeqWork * wp)
     starting_character::tick();
     wallet::tick();
     tattle_checks::tick();
+    sound_effect_shuffle::tick();
+    farores_wind::tick();
     connection_status::tick();
+    boss_health_bars::tick();
     received_items::tick();
 }
 
@@ -243,6 +248,7 @@ static void mapChange(spm::seqdrv::SeqWork * wp)
     block_hints::onMapChange(wp->p0);
     save_block::onMapChange(wp->p0);
     archipelago_item::onMapChange();
+    farores_wind::onMapChange();
 
     mapChangeReal(wp);  // the game's own map change
 }
@@ -295,6 +301,7 @@ void main()
     endgame_requirements::init();
     archipelago_item::init();
     tattle_checks::init();
+    farores_wind::init();
     item_tattles::init();
 
     using spm::seqdef::seq_data;

@@ -49,6 +49,13 @@ class Api:
     def logic(self, received, slot_data):
         return serve.logic(received, slot_data)
 
+    def toggle_fullscreen(self):
+        if WINDOW:
+            WINDOW[0].toggle_fullscreen()
+
+
+WINDOW = []  # the window, kept out of Api so pywebview doesn't hand it to the page
+
 
 def main():
     if not os.path.exists(VIEWER):
@@ -58,7 +65,7 @@ def main():
         return
     import shutil  # the window's cache can hand back an old viewer.html after a rebuild; settings stay
     shutil.rmtree(os.path.join(STORAGE, 'EBWebView', 'Default', 'Cache'), ignore_errors=True)
-    webview.create_window('SPM Tracker', VIEWER, js_api=Api(), width=1400, height=900)
+    WINDOW[:] = [webview.create_window('SPM Tracker', VIEWER, js_api=Api(), width=1400, height=900)]
     webview.start(http_server=True, http_port=PORT, private_mode=False, storage_path=STORAGE)
 
 

@@ -26,6 +26,8 @@ namespace mod::archipelago_item {
 #define AP_ICON_FILLER 404       // grey
 #define AP_ICON_BLANK 405        // a trap's item-get: Mario holds up nothing
 #define WALLET_ICON 410          // the Progressive Wallet's picture, added by the patcher (tools/wicon.py)
+#define FARORE_ICON 411          // Farore's Wind's (farores_wind)
+#define FARORE_NAME "Farore's Wind"
 #define ICON_PURE_HEART_FIRST 0x31  // the game's Pure Heart icons, red (heart 1) to white (heart 8)
 #define PURE_HEART_COUNT 8
 
@@ -48,6 +50,8 @@ static const LocName sPlaceholder = {0, LOC_KIND_OTHER_WORLD, "Placeholder Item"
 static const LocName sReceivedTrap = {0, LOC_KIND_TRAP, "Cursya Trap", ""};
 // A Progressive Wallet from the server, picked up like any delivery
 static const LocName sReceivedWallet = {0, LOC_KIND_OWN_SERVER_ITEM, "Progressive Wallet", ""};
+// Farore's Wind from the server, likewise
+static const LocName sReceivedFarore = {0, LOC_KIND_OWN_SERVER_ITEM, FARORE_NAME, ""};
 // A Pure Heart from the server (a tattle check's, another world's...), picked up like any delivery
 static LocName sReceivedHeart = {0, LOC_KIND_PURE_HEART + 1, "Pure Heart 1", ""};
 // A location collected offline (offline_checks): its item comes once the client connects
@@ -116,7 +120,7 @@ static s16 iconFor(const LocName * loc)
     if (s32 heart = pureHeart(loc))
         return ICON_PURE_HEART_FIRST + heart - 1;
     if (ownServerItem(loc))
-        return WALLET_ICON;  // the only one so far
+        return msl::string::strcmp(loc->item, FARORE_NAME) == 0 ? FARORE_ICON : WALLET_ICON;
     return AP_ICON_PROGRESSION;
 }
 
@@ -241,6 +245,11 @@ void onMapChange()
 {
     sChestCount = 0;
     sOfflineCount = 0;
+    // An offline item-get's names don't outlive the map (2026-12-06: a save loaded before the client
+    // connected left them set, and a later real item's text said "Location found!"). Armed received
+    // items (trap, wallet, heart) keep theirs.
+    if (sCurrent == &sOffline)
+        sCurrent = &sPlaceholder;
 }
 
 const LocName * locationOf(const spm::itemdrv::ItemEntry * item)
@@ -301,6 +310,11 @@ void armTrap()
 void armWallet()
 {
     sCurrent = &sReceivedWallet;
+}
+
+void armFarore()
+{
+    sCurrent = &sReceivedFarore;
 }
 
 void armHeart(s32 heart)
@@ -367,7 +381,12 @@ static spm::itemdrv::ItemEntry * itemEntryHook(const char * name, s32 type, s32 
 static void (*swSetReal)(s32 id);
 static void swSetHook(s32 id)
 {
+    // A flag that was already set (maps set some again while loading, e.g. mac_14's collected chests)
+    // isn't a new check: it neither logs an offline check nor takes the next item-get's names
+    bool wasSet = spm::swdrv::swGet(id);
     swSetReal(id);
+    if (wasSet)
+        return;
     if (isOffline(id))
     {
         offline_checks::log(id);
@@ -407,7 +426,8 @@ static void startItemGet(spm::itemdrv::ItemEntry * item)
     }
     else if (item->type == AP_ITEM_ID && offlineChestNear(item->position))
         sCurrent = &sOffline;
-    else if (sCurrent == &sPlaceholder)
+    // (also when offline names are left over but the seed is placed now: no stale "Location found!")
+    else if (sCurrent == &sPlaceholder || (sCurrent == &sOffline && !offline_checks::active()))
     {
         if (const LocName * loc = nearestChest(item->position, item->type))
             sCurrent = loc;

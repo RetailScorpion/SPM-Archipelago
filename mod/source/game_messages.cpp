@@ -13,6 +13,7 @@
 #include "dorguy_answers.h"
 #include "connect_gate.h"
 #include "pause_chapters.h"
+#include "farores_wind.h"
 #include "fast_travel.h"
 #include "tattle_checks.h"
 #include "tower_doors.h"
@@ -32,6 +33,8 @@ static const char * msgSearchHook(const char * msgName)
     if (const char * text = endgame_requirements::message(msgName))
         return text;
     if (const char * text = tower_doors::message(msgName))
+        return text;
+    if (const char * text = farores_wind::message(msgName))
         return text;
     if (const char * text = tattle_checks::message(msgName))
         return text;

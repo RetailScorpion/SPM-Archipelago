@@ -5568,6 +5568,19 @@
    "name": "Tattle - Poison Cherbil",
    "id": 1397771794,
    "category": "tattle"
+  },
+  {
+   "kind": "gift",
+   "map": "gn1_01",
+   "item": 106,
+   "flag": 8108,
+   "label": null,
+   "patches": [],
+   "where": "hit the Whacka (his first bump; later hits drop vanilla bumps)",
+   "pos": null,
+   "name": "5-1 Downtown of Crag - Whacka Bump (gn1_01)",
+   "id": 1397771795,
+   "category": "overworld_item"
   }
  ],
  "items": [

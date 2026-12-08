@@ -80,6 +80,12 @@ namespace mod::save_data {
 // Chapter 2's own value (at most 255), which 2-3's vault test in mi3_01 reads instead of the story value:
 // Dimentio's chase visits mi3_01 at Chapter 8's (npc_story_fixes)
 #define AP_GSW_VAULT_STORY (AP_GSW_BASE + 144)
+// Farore's Wind's warp point (farores_wind): 1 byte set or not, the map's name (8 bytes, zero-padded),
+// then Mario's x, y, z (4 bytes each, a float's bits, high byte first): bytes 145-165
+#define AP_GSW_FARORE (AP_GSW_BASE + 145)
+#define AP_GSW_FARORE_MAP (AP_GSW_FARORE + 1)
+#define FARORE_MAP_LENGTH 8
+#define AP_GSW_FARORE_POS (AP_GSW_FARORE_MAP + FARORE_MAP_LENGTH)
 
 // The values of AP_GSW_PEACH_CHAIN, copied from vanilla's story values for the same steps:
 // 60 Peach lies unconscious in Flipside, 61 Saffron was asked for soup, 62 the Spicy Soup is
@@ -98,9 +104,12 @@ namespace mod::save_data {
 #define AP_GSWF_JOIN_BASE (AP_GSWF_BASE + 1)
 #define AP_GSWF_JOIN(pixlItemId) (AP_GSWF_JOIN_BASE + (pixlItemId) - 221)
 // Story gift locations collected, one flag each, in story_gifts' order (Peach, Luigi, Helmet,
-// Bowser, Bestovius, Brobot L-type)
+// Bowser, Bestovius, Brobot L-type, Bowser and Peach rejoining). The first eight sit before the
+// Pure Hearts' flags; later ones (the Whacka Bump, 2026-12-08) continue at AP_GSWF_LATE_GIFT_BASE
 #define AP_GSWF_GIFT_BASE (AP_GSWF_BASE + 16)
-#define AP_GSWF_GIFT(index) (AP_GSWF_GIFT_BASE + (index))
+#define AP_GSWF_LATE_GIFT_BASE (AP_GSWF_BASE + 940)
+#define AP_GSWF_GIFT(index) \
+    ((index) < 8 ? AP_GSWF_GIFT_BASE + (index) : AP_GSWF_LATE_GIFT_BASE + (index) - 8)
 // Pure Hearts held, one flag per heart 1-8; heart N opens tower door N (pure_hearts)
 #define AP_GSWF_HEART_BASE (AP_GSWF_BASE + 24)
 #define AP_GSWF_HEART(n) (AP_GSWF_HEART_BASE + (n) - 1)

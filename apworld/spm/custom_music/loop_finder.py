@@ -30,10 +30,30 @@ spectrum with its loudness taken out, since the fade only turns it down). Then t
 where the fade starts back to that copy, and carries on at full volume. The loudness only shows a
 fade a few dB in, so the jump may also be up to 12 s before the measured start (the latest that
 matches); and a last chorus sung a little differently has no strict copy, so a looser one (LOOSE over
-16 s) is tried after (user, 2026-12-01). Without a fade, or a copy for it, the rules above apply.
+16 s) is tried after (user, 2026-12-01). A jump more than LEVEL_DB quieter than where it lands is
+not taken: the fade has already begun there, and the song would dip before every loop (2026-12-06:
+19 Twilight Princess rips did). Without a fade, or a copy for it, the rules above apply.
 
-If there's no true copy, the song loops whole: from its end (its silence at the end cut off) back to
-its start. Pure Python, no numpy: about 15 s for a 5-minute song.
+Before all that, a gamerip is looked for (user, 2026-12-06, on the Twilight Princess songs): music
+recorded from a game is its intro, then the game's loop played twice, then a fade, so the whole loop is
+copied, far longer than any look-alike. Every gap is tried, roughly in half blocks and then the longest
+few to 0.05 s (a copy between two blocks compares out of step), and the longest copy wins if it covers
+at least half its gap and all of it (or 20 s). A loop under 30 s, down to 10 s, needs the whole gap
+copied and the copy to be a quarter of the song (a short game loop, not a riff). The loop then starts
+2.5 s into the copy and plays once, as in the game, far from the fade; its length is measured to the
+sample from the waveform at 5 places along the copy, the middle answer winning, and the start lined
+up with the jump by up to 15 ms (a recording drifts a little between loops). Checked against the
+loop lengths in Twilight Princess's own sequences and streams: 97 of its 106 rips right (39 before),
+and the game's own songs (find_loop_test) 95 of 98 (55 before).
+
+If there's no true copy, the song loops every section but the first (user, 2026-12-06, on Twilight
+Princess's Argorok battle, a 43 s cue that builds, breaks down, builds again and ends on a hit): B is
+up to 4 s before its ending (where its fade starts, or where it last stands at its usual loudness, before
+a final hit rings out), and A near where its first section ends (the first moment, at least 3 s in,
+where the 2 s of music after it differ from the 2 s before by twice the song's usual change; with none,
+or none leaving 40% of the song looped, only a quiet start is left out). Of those, the pair whose music
+around them matches best is the jump. Only if even that can't be found does the song loop whole: from
+its end (its silence at the end cut off) back to its start. Pure Python, no numpy: about 15 s for a 5-minute song.
 
 find_loop_test() checks it on the game's own songs, whose loop points are known.
 """
@@ -65,6 +85,31 @@ FADE_AFTER_SECONDS = 4.0    # and the fade's start must match what follows that 
 FADE_SHAPE = 0.35           # (fraction of the typical shape difference)
 FADE_ROUGH = 1.6            # the 0.5 s search lets through this much more, for the 0.05 s check
 FADE_EARLIER_SECONDS = 12.0  # how much before the measured fade start the jump may be
+# The whole loop repeating (a gamerip): a copy at least BODY_SHARE of its gap long, and the whole gap
+# (less FULL_SLACK_SECONDS, the copy's ends being blurred by the smoothing) or BODY_SECONDS if that's
+# shorter. A gap under MIN_LOOP_SECONDS, down to SHORT_LOOP_SECONDS, needs the whole gap copied and
+# the copy to be SONG_SHARE of the song.
+BODY_SHARE = 0.5
+BODY_SECONDS = 20.0
+FULL_SLACK_SECONDS = 2.0
+SHORT_LOOP_SECONDS = 10.0
+SONG_SHARE = 0.25
+BODY_ROUGH = 1.3            # the rough search (in half blocks) lets through this much more,
+BODY_ROUGH_SHARE = 0.7      # and copies this much shorter than needed,
+BODY_CANDIDATES = 8         # and this many of the longest are looked at to the 0.05 s
+BODY_MARGIN_SECONDS = 2.5   # the loop starts this far into the copy
+EXACT_PLACES = 5            # places along the copy where the gap is measured to the sample,
+SEAM_SECONDS = 0.015        # then the loop start is lined up at the jump itself by up to this much
+LEVEL_DB = 1.5              # a fade-out jump may be at most this much quieter than where it lands
+# A song that never repeats (no copy found): it loops every section but the first
+SECTION_SECONDS = 2.0       # the music this long before and after a moment is compared for a change,
+SECTION_PEAK = 2.0          # and a change this many times the song's typical change starts a section
+INTRO_MIN_SECONDS = 3.0     # the first section is at least this long
+ENDING_SECONDS = 4.0        # B is looked for this far before the song's ending (fade, or final hit),
+ENDING_CLEAR_SECONDS = 0.5  # and at least this far before it
+INTRO_REACH_SECONDS = 2.0   # A is looked for this far either side of the first section's end,
+MATCH_SECONDS = 1.5         # where the music this long either side best matches the music around B
+SECTION_SHARE = 0.4         # the loop is at least this share of the song before B
 
 
 def _distance(a: list, b: list) -> float:
@@ -139,6 +184,136 @@ def _search(blocks: list, loud: list, quiet_floor: float, min_loop: float, tier:
             if best is None or key > best[0]:
                 best = (key, (mean, gap, start, end))
     return best[1] if best else None
+
+
+def _half_blocks(spec: list) -> list:
+    """Blocks starting every half block (0.25 s): [2 * t] is blocks[t]."""
+    n = len(spec[0])
+    half = BLOCK // 2
+    out = []
+    for i in range(0, len(spec) - BLOCK + 1, half):
+        out.append([sum(spec[i + k][b] for k in range(BLOCK)) / BLOCK for b in range(n)])
+    return out
+
+
+def _body_repeat(spec: list, blocks: list, halves: list, min_loop: float):
+    """(gap in spectra, run start, run end in blocks, tier name) where the whole loop plays twice, or
+    None. A gamerip's loop is copied whole, far longer than any look-alike, so the longest copy wins
+    (the same length, the shorter gap: its multiples copy less). Every gap is tried roughly, in half
+    blocks (BODY_ROUGH times the limits), and the BODY_CANDIDATES longest copies are tried again to the
+    0.05 s, at both limits (STRICT, LOOSE): a copy between two blocks compares out of step."""
+    n = len(blocks)
+    typical = _typical(blocks)
+    seconds = BLOCK * spectrum.HOP
+    tiers = [(name, tier[0] * typical, int(tier[1] / seconds)) for name, tier in (("close copy", STRICT), ("copy", LOOSE))]
+    shortest = tiers[0][2]
+    min_gap = int(2 * min(min_loop, SHORT_LOOP_SECONDS) / seconds)
+
+    def need(span):  # in blocks
+        out = max(BODY_SHARE * span, min(span, BODY_SECONDS / seconds) - FULL_SLACK_SECONDS / seconds)
+        if span * seconds < min_loop:  # shorter than a loop should be: only if it's most of the song
+            out = max(out, span - FULL_SLACK_SECONDS / seconds, SONG_SHARE * n)
+        return out
+
+    rough = []
+    for gap in range(min_gap, 2 * n):
+        count = (len(halves) - gap + 1) // 2
+        if count <= shortest:
+            break
+        diffs = [_distance(halves[2 * t], halves[2 * t + gap]) for t in range(count)]
+        runs = _runs(diffs, BODY_ROUGH * tiers[1][1], shortest)
+        run = max((e - s for s, e in runs), default=0)
+        if run >= BODY_ROUGH_SHARE * need(gap / 2):
+            rough.append((run, gap))
+    rough.sort(reverse=True)
+    picked = []
+    for run, gap in rough:  # the longest, at least a second apart
+        if all(abs(gap - g) > 4 for g in picked):
+            picked.append(gap)
+        if len(picked) == BODY_CANDIDATES:
+            break
+    prefix = [[0.0] * len(spec[0])]
+    for frame in spec:
+        prefix.append([p + v for p, v in zip(prefix[-1], frame)])
+
+    def block_at(f):  # the block of spectra starting at any 0.05 s step
+        return [(q - p) / BLOCK for p, q in zip(prefix[f], prefix[f + BLOCK])]
+    best = None
+    for gap in picked:
+        centre = gap * BLOCK // 2
+        closest = None
+        for g in range(centre - BLOCK, centre + BLOCK + 1):  # the gap that matches best, to 0.05 s
+            count = (len(spec) - BLOCK - g) // BLOCK + 1
+            if count <= shortest:
+                continue
+            diffs = [_distance(blocks[t], block_at(t * BLOCK + g)) for t in range(count)]
+            low = sorted(diffs)[:max(1, int(need(g / BLOCK)))]  # over the copy's length: its best part
+            mean = sum(low) / len(low)
+            if closest is None or mean < closest[0]:
+                closest = (mean, g, diffs)
+        if closest is None:
+            continue
+        _, g, diffs = closest
+        for name, limit, least in tiers:
+            for start, end in _runs(diffs, limit, least):
+                if end - start >= need(g / BLOCK) and (best is None or end - start > best[2] - best[1]):
+                    best = (g, start, end, name)
+    return best
+
+
+def _exact_gap(mono: list, gap: int, first: int, last: int, rate: int) -> int:
+    """The gap in samples, to the sample, from the waveform inside the copy (first..last, in samples):
+    at EXACT_PLACES places along it, half a second lined up with the one about `gap` later (by up to
+    0.15 s); the middle answer wins (a place with a held chord can line up anywhere)."""
+    step = 8
+    reach = int(rate * 0.15)
+    width = rate // 2
+
+    def small(start, count):
+        return [sum(mono[i:i + step]) for i in range(start, start + count * step, step)]
+
+    def corr(x, y):
+        sxy = sxx = syy = 0.0
+        for p, q in zip(x, y):
+            sxy += p * q
+            sxx += p * p
+            syy += q * q
+        return sxy / math.sqrt(sxx * syy) if sxx and syy else 0.0
+    places = [int(first + (last - first) * (k + 1) / (EXACT_PLACES + 1)) for k in range(EXACT_PLACES)]
+    places = [t for t in places if t + gap + reach + width <= len(mono)]
+    if not places:
+        return gap
+    found = []
+    for t in places:
+        ref = small(t, width // step)
+        coarse = max((corr(ref, small(t + gap + off, width // step)), gap + off)
+                     for off in range(-reach, reach + 1, step))[1]
+        ref = mono[t:t + 4096]
+        found.append(max((corr(ref, mono[t + o:t + o + 4096]), o) for o in range(coarse - step, coarse + step + 1))[1])
+    found.sort()
+    return found[len(found) // 2]
+
+
+def _seam(mono: list, a: int, b: int, rate: int) -> int:
+    """A moved by up to SEAM_SECONDS so the waveform around it lines up best with the one around B: a
+    recording drifts by a few ms from one loop to the next, and the jump should be seamless right there,
+    not only on average."""
+    half = int(rate * 0.125)
+    reach = int(rate * SEAM_SECONDS)
+    if a - reach - half < 0 or b + half > len(mono):
+        return a
+    target = mono[b - half:b + half]
+
+    def corr(off):
+        x = mono[a + off - half:a + off + half]
+        sxy = sxx = syy = 0.0
+        for p, q in zip(x, target):
+            sxy += p * q
+            sxx += p * p
+            syy += q * q
+        return sxy / math.sqrt(sxx * syy) if sxx and syy else 0.0
+    off = max(range(-reach, reach + 1, 4), key=corr)
+    return a + max(range(off - 3, off + 4), key=corr)
 
 
 def _refine(spec: list, gap: int, start: int, end: int) -> int:
@@ -249,6 +424,10 @@ def _fade_loop(blocks: list, shapes: list, spec: list, fade: int, min_loop: floa
         pre = sum(_distance(blocks[t], blocks[t - gap]) for t in range(fade - before, fade)) / before
         if pre > FADE_ROUGH * limit:
             continue
+        # already turned down: the song would get quieter before every jump
+        level = sum(sum(blocks[t]) - sum(blocks[t - gap]) for t in range(fade - before, fade))
+        if level / (before * len(blocks[0])) < -LEVEL_DB:
+            continue
         post = sum(_distance(shapes[t], shapes[t - gap]) for t in range(fade, fade + after)) / after
         if post > FADE_ROUGH * shape_limit:
             continue
@@ -272,6 +451,20 @@ def find_loop(left: list, right: list, rate: int, min_loop: float = MIN_LOOP_SEC
     loud = [sum(b) / len(b) for b in blocks]
     middle = sorted(loud)[len(loud) // 2]
     hop = spectrum.hop_samples(rate)
+    halves = _half_blocks(spec)
+    # The whole loop repeats (a gamerip): the loop starts just after the intro and plays once, as in
+    # the game, so the jump is nowhere near the rip's fade-out
+    found = _body_repeat(spec, blocks, halves, min_loop)
+    if found is not None:
+        gap, start, end_block, name = found
+        first = start * BLOCK * hop
+        last = min((end_block - 1) * BLOCK * hop, end - gap * hop)
+        exact = _exact_gap(mono, gap * hop, first, last, rate)
+        a = first + int(BODY_MARGIN_SECONDS * rate)
+        b = min(a + exact, end)
+        a = _seam(mono, a, b, rate)
+        copy = (end_block - start) * BLOCK * spectrum.HOP
+        return a, b, f"loops {_time(b, rate)} back to {_time(a, rate)} (the whole loop repeats, {name} {copy:.0f} s long)"
     # A song that fades out: from where the fade starts back to the earliest copy of the music before
     # it, so the song carries on at full volume instead of fading (user, 2026-11-30)
     fade = _fade_start(loud, middle, end // (BLOCK * hop) - 1)
@@ -306,7 +499,75 @@ def find_loop(left: list, right: list, rate: int, min_loop: float = MIN_LOOP_SEC
         a = _align(mono, b - fine_gap * hop, b, rate)
         copy = (end_block - start) * BLOCK * spectrum.HOP
         return a, b, f"loops {_time(b, rate)} back to {_time(a, rate)} ({name}, {copy:.0f} s long)"
+    found = _section_loop(spec, middle, fade, end // hop)
+    if found is not None:
+        a, b = found[0] * hop, min(found[1] * hop, end)
+        a = _seam(mono, a, b, rate)
+        return a, b, (f"loops {_time(b, rate)} back to {_time(a, rate)} (no repeat: every section but the "
+                      f"first, {found[2]})")
     return 0, end, "no repeat found: loops the whole song"
+
+
+def _section_loop(spec: list, middle: float, fade, last: int):
+    """For a song that never repeats (a short game cue that builds and ends, say): (A, B, how) in
+    spectra, looping every section but the first, or None. B is just before the ending, A near where the
+    first section ends, the pair whose music around them matches best (user, 2026-12-06, on Twilight
+    Princess's Argorok battle: "loop through all sections except the first intro part")."""
+    n = len(spec[0])
+    last = min(last, len(spec))
+    # The ending: the fade-out's start, or where the music last stands at its usual loudness (the
+    # final hit rings out after it)
+    level = [sum(f) / n for f in spec[:last]]
+    run = int(0.5 / spectrum.HOP)
+    smooth = [sum(level[max(0, i - run + 1):i + 1]) / (i + 1 - max(0, i - run + 1)) for i in range(len(level))]
+    ending = len(smooth) - 1
+    while ending > 0 and smooth[ending] < middle - FADE_START_DB:
+        ending -= 1
+    if fade is not None:
+        ending = min(ending, fade * BLOCK)
+    # Sections: where the music before a moment differs most from the music after it
+    w = int(SECTION_SECONDS / spectrum.HOP)
+    prefix = [[0.0] * n]
+    for f in spec:
+        prefix.append([p + v for p, v in zip(prefix[-1], f)])
+
+    def mean(a, b):
+        return [(q - p) / (b - a) for p, q in zip(prefix[a], prefix[b])]
+    step = int(0.25 / spectrum.HOP)
+    change = [(t, _distance(mean(t - w, t), mean(t, t + w))) for t in range(w, ending - w, step)]
+    if not change:
+        return None
+    typical = sorted(c for _, c in change)[len(change) // 2] or 1.0
+    b_first = ending - int(ENDING_SECONDS / spectrum.HOP)
+    b_last = ending - int(ENDING_CLEAR_SECONDS / spectrum.HOP)
+    intro = None
+    for i in range(1, len(change) - 1):
+        t, c = change[i]
+        if t * spectrum.HOP < INTRO_MIN_SECONDS or c < SECTION_PEAK * typical:
+            continue
+        if c >= change[i - 1][1] and c >= change[i + 1][1]:
+            intro, how = t, f"the first ends near {t * spectrum.HOP:.1f} s"
+            break
+    longest = int(b_last * (1 - SECTION_SHARE))
+    if intro is None or intro > longest:
+        # One section: only the quiet start is left out
+        intro = 0
+        while intro < longest and smooth[intro] < middle - FADE_OUT_DB / 2:
+            intro += 1
+        how = "one section, its quiet start left out" if intro else "one section"
+    m = int(MATCH_SECONDS / spectrum.HOP)
+    reach = int(INTRO_REACH_SECONDS / spectrum.HOP)
+    best = None
+    for b in range(max(b_first, m), b_last):
+        for a in range(max(m, intro - reach), min(intro + reach, b - int(SHORT_LOOP_SECONDS / 2 / spectrum.HOP)) + 1):
+            if b + m > len(spec):
+                break
+            d = sum(_distance(spec[a + k], spec[b + k]) for k in range(-m, m, 2))
+            if best is None or d < best[0]:
+                best = (d, a, b)
+    if best is None:
+        return None
+    return best[1], best[2], how
 
 
 def _trimmed_end(mono: list) -> int:

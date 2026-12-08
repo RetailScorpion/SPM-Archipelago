@@ -37,4 +37,8 @@ const char * message(const char * msgName);
 // After each frame: Tatl's tattle when 1 is pressed again in her pointer.
 void tick();
 
+// Whether the game's sound effect `name` is muted: Fleep's line draw (her pointer is Fleep's motion)
+// while Tatl is the current Pixl, since her own call sound plays instead.
+bool mutesSound(const char * name);
+
 }

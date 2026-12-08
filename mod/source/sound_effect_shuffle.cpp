@@ -10,6 +10,7 @@
 #include "options_menu.h"
 #include "sound_effect_loops.h"
 #include "sound_effect_shuffle.h"
+#include "tattle_checks.h"
 
 namespace mod::sound_effect_shuffle {
 
@@ -336,7 +337,62 @@ static s32 __spsndSFXOnHook(const char * name, u8 volume, u8 pan, s32 delay, wii
 {
     if (name != nullptr && !options_menu::get(options_menu::OPTION_LOW_HEALTH_SOUND) && isLowHealthSound(name))
         return NO_EFFECT;
+    if (name != nullptr && tattle_checks::mutesSound(name))
+        return NO_EFFECT;
     return __spsndSFXOnReal(replacement(characterVoice(name)), volume, pan, delay, position, param6);
+}
+
+// Sounds the patcher added have no name in the effect list, so one effect's entry is borrowed: pointed at the
+// new sound while it starts, then put back. (The quiz jingle: set up like the added sounds, see
+// apworld/spm/sound_patch.py.) The effect players keep a pointer to the entry and read the sound a
+// frame or more later, so the entry stays borrowed for a while; tick() puts it back.
+#define BORROWED_EFFECT "SFX_EVT_QUIZ_7_SEIKAI1"
+#define USE_ENTRY_SETTING 0xFF  // volume and pan: the entry's own (as spsndSFXOn passes)
+#define BORROW_FRAMES 60
+
+static game_addresses::SfxEntry * sBorrowed = nullptr;
+static u16 sBorrowedOwn = 0;
+static s32 sBorrowFrames = 0;
+
+static void giveBack()
+{
+    if (sBorrowed != nullptr)
+        sBorrowed->sound = sBorrowedOwn;
+    sBorrowed = nullptr;
+}
+
+void tick()
+{
+    if (sBorrowed != nullptr && --sBorrowFrames <= 0)
+        giveBack();
+}
+
+void playArchiveSound(u16 sound)
+{
+    if (game_addresses::spssfxlist == nullptr || __spsndSFXOnReal == nullptr)
+        return;
+    giveBack();
+    s32 low = 0, high = game_addresses::spsnd_sfx_count - 1;
+    while (low <= high)
+    {
+        s32 middle = (low + high) / 2;
+        game_addresses::SfxEntry & entry = game_addresses::spssfxlist[middle];
+        s32 order = msl::string::strcmp(entry.name, BORROWED_EFFECT);
+        if (order == 0)
+        {
+            sBorrowed = &entry;
+            sBorrowedOwn = entry.sound;
+            sBorrowFrames = BORROW_FRAMES;
+            entry.sound = sound;
+            __spsndSFXOnReal(BORROWED_EFFECT, USE_ENTRY_SETTING, USE_ENTRY_SETTING, 0, nullptr, 0);
+            return;
+        }
+        if (order < 0)
+            low = middle + 1;
+        else
+            high = middle - 1;
+    }
+    wii::os::OSReport("[spmap] sound: %s isn't in the effect list\n", BORROWED_EFFECT);
 }
 
 // The game's "is effect X playing?" and "which id is effect X?" look for X's replacement, since

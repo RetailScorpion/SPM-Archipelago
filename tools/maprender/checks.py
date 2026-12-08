@@ -126,6 +126,7 @@ PINNED = {
     '7-1 The Underwhere - Luigi joins (an1_07)': ('pos', [600, 200, 0]),  # where Luigi is (user, 2026-11-04)
     '3-1 The Bitlands - Bowser joins (ta1_04)': ('pos', [3575, 0, -6]),  # by the castle (user's spot, 2026-11-04)
     '7-1 The Underwhere - Super Shroom Shake (an1_02)': ('pos', [1225, 150, 4]),  # comes out of pipe dokan_6
+    '5-1 Downtown of Crag - Whacka Bump (gn1_01)': ('pos', [2800, 150, 0]),  # where the Whacka pops up (main.dol's setup)
     # Inside a room that isn't drawn and has no door the map knows: on the door into it, in a drawn room
 }
 

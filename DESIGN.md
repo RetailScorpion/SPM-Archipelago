@@ -29,7 +29,7 @@ The seed's data comes from the client, not the disc. The mod copies what it need
 - `flagged`: an item spot with its own save flag in the game.
 - `spot`: an item spot without one; the mod gives it a flag (`spot_flags`).
 - `join`: a Pixl joining (`pixl_joins`).
-- `gift`: something the story gives: Peach, Luigi, Bowser, Bestovius's lesson, the Helmet, Brobot L-type beaten (`story_gifts`, `character_joins`).
+- `gift`: something the story gives: Peach, Luigi, Bowser, Bestovius's lesson, the Helmet, Brobot L-type beaten, the Whacka's first bump (`story_gifts`, `character_joins`, `npc_story_fixes`).
 - `heart`: the Pure Heart at the end of each of Chapters 1-7 (`pure_hearts`).
 - `tattle`: one per kind of enemy, tattled with Tatl (`tattle_checks`).
 
@@ -98,6 +98,7 @@ Every feature is one file pair: `mod/source/<name>.cpp` and `mod/include/<name>.
 | `squirps_shots` | Remove Squirps projectile limit, and Hold 2 for rapid fire Squirps |
 | `sammer_ninjas` | No ninjas in Sammer duels |
 | `dorguy_answers` | Highlight Dorguy answers |
+| `boss_health_bars` | Boss health bars |
 | `block_hints` | Hints for the block codes in 5-1 |
 | `fast_travel` | Fast travel from the pause menu's Chapters tab |
 | `pause_chapters` | The Chapters tab shows what the doors allow |
@@ -176,9 +177,9 @@ All in `apworld/spm/rules.py`. A rule is a list of alternatives, each a list of 
 
 **What's mapped so far**, by chapter (details and dates are in the comments in `rules.py`):
 - **Chapter 1:** Mario's flip for most of 1-1 past the first room and all of 1-2 to 1-4; Thoreau or Peach past Watchitt's bridge (1-3, 1-4); the Ruins Keys' three locks; Luigi and Dottie, or Thoreau, for the Ruins Key in he4_05 (2026-11-16; Luigi added 2026-11-29); Luigi or Thoreau for the Fracktail fight, before 1-1's Star Block (he1_05), so for 1-2 to 1-4 (2026-11-29).
-- **Chapter 2:** Peach for the gap at the start; the Door Key for everything but itself; Boomer past his join; the House Key in 2-2.
+- **Chapter 2:** Peach for the gap at the start; the Door Key for everything but itself; Boomer past his join; the House Key in 2-2; Slim to get to 2-4 (2-3's Star Block, mi3_06; added 2026-12-08; grinding the vault's million coins would also do, but isn't counted: a possible masochistic YAML option later).
 - **Chapter 3:** Mario, Luigi or Peach past 3-1's tall pipe; Boomer for Bowser's fight; a way to hurt spiked enemies; the Fort Keys; Thudley for all of 3-4 (2026-11-21; before, only for Carrie); Luigi or Thoreau for the Fort Keys in ta4_02 and ta4_10, and Carrie for the one in ta4_11 (2026-11-29).
-- **Chapter 4:** Mario's flip for some 4-1 checks; a block breaker past 4-2's wall of blocks; the Ancient Clue for Fleep and Space Food, which also need Slim or Dottie (2026-11-16); with `progressive_wallet`, a Progressive Wallet for Fleep, as the Ancient Clue costs more than 99 coins (2026-11-16); Door Key 26 for 4-3 and 4-4; Fleep for most of 4-3 and all of 4-4; the Dimension Keys.
+- **Chapter 4:** Mario's flip for some 4-1 checks; a block breaker past 4-2's wall of blocks; the Ancient Clue for Fleep and Space Food, which also need Slim, Dottie or Luigi (2026-11-16; Luigi added 2026-12-08); with `progressive_wallet`, a Progressive Wallet for Fleep, as the Ancient Clue costs more than 99 coins (2026-11-16); Door Key 26 for 4-3 and 4-4; Fleep for most of 4-3 and all of 4-4; the Dimension Keys.
 - **Chapter 5:** Peach or Luigi past the gap (all but Cooking Disk 6, which needs Dottie and Mario, 2026-11-16); Cudge past his spot; the three tablets for Cudge; Bowser and Mario for the Fire Tablet (Mario added 2026-11-16); Mario's flip for several checks; the Cave Keys; Dottie and the Card Key in 5-4; the Card Key and Thoreau or Luigi for Pure Heart 6 too (Card Key for the Floro Sprout 2026-11-27, Thoreau or Luigi 2026-11-29; once the sprout is shuffled, Pure Heart 6 needs only the sprout, and the sprout's spot needs the Card Key).
 - **Chapter 6:** a way to hurt spiked enemies; Boomer (or Fleep with `brobot_with_fleep`) for Brobot L-type and the post-game duels.
 - **Chapter 7:** Mario or Luigi past 7-1's pipe; Mario's flip for all of Luigi's room, an1_07 (2026-11-16); the Underwhere Door Keys (five locks); Carrie, Boomer or Cudge for Bowser in 7-2; Thudley, Cudge or Boomer to knock 7-3's apples down (Boomer added 2026-11-26); Peach, Luigi and Bowser for all of 7-4 (Bowser for the Blue Orb 2026-11-26, for all of 7-4 2026-11-27); the three orbs for 7-4's rainbow to an4_09 and Pure Heart 8 (the orbs' and keys' spots stay after the rainbow and the chapter's end: the Yellow Orb's door needed a mod fix, 2026-11-27); Luigi for the Frost Piranha and Gigabite tattles.

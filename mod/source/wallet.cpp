@@ -3,6 +3,7 @@
 #include <spm/mario_pouch.h>
 #include <wii/os.h>
 
+#include "game_addresses.h"
 #include "game_mode.h"
 #include "code_patching.h"
 #include "mailbox.h"
@@ -105,6 +106,19 @@ static void pouchAddCoinHook(s32 increase)
     trim();
 }
 
+/*
+    After a sale, the shop's evt_shop_wait_coin_sfx waits for the coin-tally sound to start, which plays
+    only while the coin counter goes up. It skips the wait when coins are 999 or more (vanilla's full
+    wallet); with a smaller wallet already full, no coin is added, the sound never starts, and the shop
+    waits forever (user, 2026-12-04: selling at 99 coins froze the game). Its pouchGetCoin call is
+    replaced with this: 999 ("full") when the wallet is full, else the coins as they are.
+*/
+static s32 shopCoinsForFullCheck()
+{
+    s32 coins = spm::mario_pouch::pouchGetPtr()->coins;
+    return coins >= capacity() ? GAME_COIN_LIMIT : coins;
+}
+
 void tick()
 {
     trim();
@@ -114,6 +128,9 @@ void init()
 {
     pouchSetCoinReal = game_mode::hook(spm::mario_pouch::pouchSetCoin, pouchSetCoinHook);
     pouchAddCoinReal = game_mode::hook(spm::mario_pouch::pouchAddCoin, pouchAddCoinHook);
+    if (*game_addresses::shop_coin_sfx_get_coin >> 26 == 18)  // a "bl"
+        game_mode::writeBranch(game_addresses::shop_coin_sfx_get_coin,
+                               reinterpret_cast<void *>(shopCoinsForFullCheck), true);
 }
 
 }

@@ -124,9 +124,9 @@ If you find a check that needs something not listed here, please report it.
 
 | Location | Vanilla item | Needs |
 |---|---|---|
-| Fleep joins (sp2_01) | Fleep | (Cudge + Slim or Cudge + Dottie or Thudley + Slim or Thudley + Dottie or Boomer + Slim or Boomer + Dottie); the previous section beaten (sp1_06) |
+| Fleep joins (sp2_01) | Fleep | (Cudge + Slim or Cudge + Dottie or Cudge + Luigi or Thudley + Slim or Thudley + Dottie or Thudley + Luigi or Boomer + Slim or Boomer + Dottie or Boomer + Luigi); the previous section beaten (sp1_06) |
 | Ultra Shroom Shake (sp2_01) | Ultra Shroom Shake | Mario; the previous section beaten (sp1_06) |
-| Space Food (sp2_04) | Space Food | (Cudge or Thudley or Boomer); (Cudge + Slim or Cudge + Dottie or Thudley + Slim or Thudley + Dottie or Boomer + Slim or Boomer + Dottie); the previous section beaten (sp1_06) |
+| Space Food (sp2_04) | Space Food | (Cudge or Thudley or Boomer); (Cudge + Slim or Cudge + Dottie or Cudge + Luigi or Thudley + Slim or Thudley + Dottie or Thudley + Luigi or Boomer + Slim or Boomer + Dottie or Boomer + Luigi); the previous section beaten (sp1_06) |
 | Door Key (sp2_01) | Door Key | Fleep; the previous section beaten (sp1_06) |
 
 ## 4-3 Outer Limits
@@ -152,6 +152,7 @@ If you find a check that needs something not listed here, please report it.
 |---|---|---|
 | Cooking Disk 6 (gn1_01) | Cooking Disk 6 | Dottie + Mario |
 | Moon Cleft Card (gn1_02) | Moon Cleft | (Peach or Luigi); Mario |
+| Whacka Bump (gn1_01) | Whacka Bump | Dottie + Mario |
 
 ## 5-2 Gap of Crag
 

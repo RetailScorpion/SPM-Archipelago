@@ -18,7 +18,7 @@ import dolphin_memory_engine as dme
 # ---- The mailbox's layout (mod/include/mailbox.h) ----
 
 MAGIC = b"SPMAP_MAILBOX_v1"  # the text the client searches memory for
-VERSION = 24                 # the mod and client must agree on this
+VERSION = 25                 # the mod and client must agree on this
 RECV_SIZE = 16               # items waiting to be given
 SENT_SIZE = 32               # locations waiting (developer tools only)
 HINT_SIZE = 8                # hint requests waiting (item_tattles)
@@ -71,9 +71,11 @@ SEED_FLAG_DEATH_LINK = 0x4  # mailbox.h SEED_FLAG_DEATH_LINK: new files start wi
 OFF_DEATH_LINK_ON = 0x1B0      # the loaded save has Death Link on (death_link)
 OFF_DEATHS_SENT = 0x1B4        # Mario's deaths with it on, counted by the mod
 OFF_DEATHS_RECEIVED = 0x1B8    # other players' deaths, counted by the client
+OFF_LATE_GIFT_ITEMS = 0x1BC    # 8 halfwords: story gifts 8 on (giftItems is full)
 SEED_WALLET_SHIFT = 12  # mailbox.h SEED_WALLET_SHIFT: progressive_wallet's value (0-2)
 SEED_START_CHARACTER_SHIFT = 8  # mailbox.h: the starting character, bits 8-9
 GIFT_FLAG_BASE = 7168 + 16  # the first story gift's save flag (save_data.h AP_GSWF_GIFT_BASE)
+LATE_GIFT_FLAG_BASE = 7168 + 940  # story gift 8's save flag (save_data.h AP_GSWF_LATE_GIFT_BASE)
 HEART_LOC_FLAG_BASE = 7168 + 1008  # Chapter 1's Pure Heart location's flag (save_data.h AP_GSWF_CHAPTER_HEART_BASE)
 RECV_ALREADY_GIVEN = 0x8000  # marks an item the game already gave (the mod only counts it)
 NO_SAVE = 0xFFFFFFFF         # savedRecvCount when no save is loaded
@@ -243,8 +245,13 @@ class Mailbox:
     def offline_checks(self) -> set[int]:
         """Positions in LOCATION_LIST that the loaded save collected while the seed's items weren't in the
         game: they gave nothing, so their items are delivered."""
+        # Each bit stands for one of the locations besides the tattle checks, in order (location_flags.h
+        # OFFLINE_FLAGS). Imported here: client/ loads this file outside the package
+        from .locations import LOCATION_LIST
+        offline_locations = [i for i, location in enumerate(LOCATION_LIST) if location.kind != "tattle"]
         raw = dme.read_bytes(dme.read_word(GP_PTR) + GSW_OFFSET + OFFLINE_CHECKS_GSW, OFFLINE_CHECKS_BYTES)
-        return {i for i in range(8 * OFFLINE_CHECKS_BYTES) if raw[i >> 3] >> (i & 7) & 1}
+        return {offline_locations[i] for i in range(min(8 * OFFLINE_CHECKS_BYTES, len(offline_locations)))
+                if raw[i >> 3] >> (i & 7) & 1}
 
     def write_loc_names(self, entries):
         """entries: [(flag, item name, player name, kind)] for locations holding other worlds' items
@@ -258,9 +265,14 @@ class Mailbox:
                              item.encode("ascii", "replace")[:35], player.encode("ascii", "replace")[:23])
         dme.write_bytes(table, bytes(data))
 
-    def set_gift_item(self, index: int, item_id: int):
-        """What a story gift location gives (0 = vanilla, JOIN_ITEM_OTHER_WORLD = another world's item)."""
-        dme.write_bytes(self.addr + OFF_GIFT_ITEMS + 2 * index, struct.pack(">H", item_id))
+    def set_gift_item(self, flag: int, item_id: int):
+        """What the story gift location with this save flag gives (0 = vanilla, JOIN_ITEM_OTHER_WORLD =
+        another world's item)."""
+        if flag >= LATE_GIFT_FLAG_BASE:
+            at = OFF_LATE_GIFT_ITEMS + 2 * (flag - LATE_GIFT_FLAG_BASE)
+        else:
+            at = OFF_GIFT_ITEMS + 2 * (flag - GIFT_FLAG_BASE)
+        dme.write_bytes(self.addr + at, struct.pack(">H", item_id))
 
     def set_heart_item(self, index: int, item_id: int):
         """What a chapter's Pure Heart location gives (index = chapter - 1; 0 = vanilla,

@@ -60,6 +60,21 @@ extern u32 filesel_heart_check[];
 // wrong address, so the mod uses its own entry
 void mario_status_apply(s32 status, s32 lv);
 
+// getItemUseEvt(itemId): an item's use script (the pause menu's item use calls it). spm-headers' us0 lst
+// puts that name at 800250EC, which is really getItemUseMsg
+spm::evtmgr::EvtScriptCode * item_use_evt(s32 itemId);
+
+// The item use scripts' shared child that has Mario hold the item up (LW(0) 1, LW(5) the item), as the
+// Return Pipe's and the food items' use scripts run it first
+extern spm::evtmgr::EvtScriptCode item_hold_up_script[];
+
+// The Return Pipe's use script (item 0x32's): after holding it up, Mario spins faster and faster
+// (0x124-0x204), then is frozen for the map change (0x2b8-0x344)
+extern spm::evtmgr::EvtScriptCode return_pipe_use_script[];
+
+// The collision filter Mario's own ground checks pass to hitCheckFilter (as at 0x8002D00C)
+extern u8 mario_hit_filter[];
+
 // Key item menu: the "is it the Floro Sprout" test when a key item is used
 extern u32 keyitem_menu_use_check[];
 // Key item menu drawing: the "is it the Return Pipe" tests before greying out its picture / name
@@ -160,8 +175,22 @@ void fairy_change_anim(void * fairy, const char * anim);
 // Fleep's motion, stage 0: "bl marioCheck3d", whose yes flips Mario back to 2D before the pointer
 extern u32 fleep_motion_check_3d[];
 
+// evt_shop_wait_coin_sfx's first run: "bl pouchGetCoin", then "cmpwi r3, 999"; a full wallet skips the
+// wait for the coin-tally sound (which never plays when no coins could be added)
+extern u32 shop_coin_sfx_get_coin[];
+
+// The pause menu's list drawer (Characters, Pixls, items), per row: "lwz r0, 0(r25)" begins six
+// instructions that lower Luigi's row 3 units (to clear Bowser's tall icon above it in vanilla order)
+extern u32 pause_list_row_offset[];
+
+// pluswinKeyItemMain, A pressed on a key item: "bl pouchGetPtr" before its Floro Sprout (0x24) and Return
+// Pipe (0x32) checks; farores_wind starts its own menu script there for Farore's Wind
+extern u32 key_item_use_get_pouch[];
+
 // A Pixl's work by its id, or nullptr if there's none
 void * fairy_work_by_id(s32 id);
+// The display callback each shown Pixl's model is drawn by (dispEntry at 0x8011DA84, param its work)
+void fairy_disp_callback(s32 cameraId, void * fairy);
 // In Mario's flip: the call that looks up his Pixl, whose result is used without checking for none
 extern u32 flip_pixl_lookup_call[];
 // In Tippi's pointer code: the story value compare that stops pointing below 12

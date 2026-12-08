@@ -23,7 +23,7 @@ from BaseClasses import ItemClassification
 from CommonClient import logger
 
 from .data import ID_BASE
-from .game_link import (GIFT_FLAG_BASE, HEART_LOC_FLAG_BASE, JOIN_ITEM_OTHER_WORLD, LOC_KIND_OTHER_WORLD, LOC_KIND_OTHER_WORLD_FILLER,
+from .game_link import (HEART_LOC_FLAG_BASE, JOIN_ITEM_OTHER_WORLD, LOC_KIND_OTHER_WORLD, LOC_KIND_OTHER_WORLD_FILLER,
                         LOC_KIND_OWN_SERVER_ITEM, LOC_KIND_PURE_HEART, LOC_KIND_TRAP, Mailbox)
 from .locations import LOCATION_LIST, is_location_index, location_id, location_index
 
@@ -37,6 +37,7 @@ SERVER_ONLY_FIRST = 1001   # item numbers from here (Pure Hearts, traps) aren't 
 HEARTS = range(1001, 1009) # the Pure Hearts (pure_hearts.h PURE_HEART_ITEM_FIRST), always delivered
 TRAP = 1100                # the Cursya Trap (archipelago_item.h TRAP_ITEM_ID)
 WALLET = 1200              # the Progressive Wallet (wallet.h WALLET_ITEM_ID), always delivered
+FARORE = 1300              # Farore's Wind (farores_wind.h FARORE_ITEM_ID), always delivered
 
 # What a trap can look like: one of the key items placed in the game's own spots. (Pixls can't be shown
 # as world items, and characters crash the pickup.)
@@ -87,7 +88,7 @@ def write_location(mb, location, shown: int, foreign: bool, previous: tuple) -> 
     if location.kind == "join":
         mb.set_join_item(location.vanilla_item, JOIN_ITEM_OTHER_WORLD if foreign else shown)
     elif location.kind == "gift":
-        mb.set_gift_item(location.flag - GIFT_FLAG_BASE, JOIN_ITEM_OTHER_WORLD if foreign else shown)
+        mb.set_gift_item(location.flag, JOIN_ITEM_OTHER_WORLD if foreign else shown)
     elif location.kind == "heart":
         mb.set_heart_item(location.flag - HEART_LOC_FLAG_BASE, JOIN_ITEM_OTHER_WORLD if foreign else shown)
     failed = 0
@@ -115,7 +116,7 @@ def write_placements(ctx):
             if location.kind == "join":
                 mb.set_join_item(location.vanilla_item, COIN)
             elif location.kind == "gift":
-                mb.set_gift_item(location.flag - GIFT_FLAG_BASE, COIN)
+                mb.set_gift_item(location.flag, COIN)
             elif location.kind == "heart":
                 mb.set_heart_item(location.flag - HEART_LOC_FLAG_BASE, COIN)
             for offset, original in location.patches:

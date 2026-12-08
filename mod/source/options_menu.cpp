@@ -45,6 +45,7 @@ static const struct
     {"Highlight Dorguy answers", true},
     {"Hold 2 for rapid fire Squirps", true},
     {"Death Link", false},
+    {"Boss health bars", true},  // (user, 2026-12-06)
 };
 
 // Each setting's help line (the help box under the list), in Option order
@@ -63,6 +64,7 @@ static const char * const sHelp[OPTION_COUNT] = {
     "The Dorguys' right answers show\nin red.",
     "Hold 2 to keep Squirps firing.",
     "When you die, the other Death\nLink players die too, and back.",
+    "A health bar over bosses and\nmini-bosses: red shows damage.",
 };
 static char sHelpKeys[OPTION_COUNT][24];
 
@@ -71,7 +73,7 @@ static const Option sOrder[OPTION_COUNT] = {OPTION_SKIP_CUTSCENES, OPTION_SKIP_T
                                             OPTION_FAST_ELEVATORS, OPTION_CULL_ENEMIES, OPTION_MUSIC_SHUFFLE,
                                             OPTION_FANFARE_SHUFFLE, OPTION_SFX_SHUFFLE, OPTION_LOW_HEALTH_SOUND,
                                             OPTION_SQUIRPS_SHOTS, OPTION_SQUIRPS_RAPID, OPTION_NO_SAMMER_NINJAS,
-                                            OPTION_DORGUY_ANSWERS, OPTION_DEATH_LINK};
+                                            OPTION_DORGUY_ANSWERS, OPTION_BOSS_HEALTH_BARS, OPTION_DEATH_LINK};
 #define FILE_SELECT_ROWS OPTION_COUNT
 #define PAUSE_ROWS OPTION_COUNT
 static const Option * const sPauseOrder = sOrder;

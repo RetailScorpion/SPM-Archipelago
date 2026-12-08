@@ -47,6 +47,11 @@ TATL_GAME_ID = 220
 WALLET_ITEM = "Progressive Wallet"
 WALLET_GAME_ID = 1200
 
+# Farore's Wind (farores_wind): the mod knows it as number 1300 (mod farores_wind.h FARORE_ITEM_ID) and puts
+# it in the key items as the game's unused item 232
+FARORE_ITEM = "Farore's Wind"
+FARORE_GAME_ID = 1300
+
 # The Fire Burst (game item 65): starting as someone else, Flipside's Peach check can need one (rules.py)
 FIRE_BURST_ITEM = "Fire Burst"
 
@@ -76,6 +81,7 @@ ITEM_NAME_TO_ID = {**{name: ID_BASE + game_id for game_id, (name, _) in ITEMS.it
                    TATL_ITEM: ID_BASE + TATL_GAME_ID,
                    TRAP_ITEM: ID_BASE + TRAP_GAME_ID,
                    WALLET_ITEM: ID_BASE + WALLET_GAME_ID,
+                   FARORE_ITEM: ID_BASE + FARORE_GAME_ID,
                    SAVE_BLOCK_ITEM: ID_BASE + SAVE_BLOCK_GAME_ID}
 
 
@@ -101,6 +107,8 @@ def create_item(name: str, player: int) -> SPMItem:
     if name == WALLET_ITEM:
         # progression: the Ancient Clue needs a wallet holding 100 coins (rules.NEEDS_100_COIN_WALLET)
         return SPMItem(name, ItemClassification.progression, ID_BASE + WALLET_GAME_ID, player)
+    if name == FARORE_ITEM:
+        return SPMItem(name, ItemClassification.useful, ID_BASE + FARORE_GAME_ID, player)
     if name == TRAP_ITEM:
         return SPMItem(name, ItemClassification.trap, ID_BASE + TRAP_GAME_ID, player)
 

@@ -30,6 +30,40 @@ namespace mod::key_item_storage {
 static char sNotice[96];
 static s32 sNoticeFrames;
 
+// The key items that always come first, in their order: the Return Pipe, the Save Block (45) and
+// Farore's Wind (232)
+static const u16 sFirstKeyItems[] = {50, 45, 232};
+
+
+void orderKeyItems()
+{
+    u16 * slots = spm::mario_pouch::pouchGetPtr()->keyItem;
+    u16 ordered[POUCH_KEY_ITEM_MAX] = {};
+    s32 count = 0;
+    for (u16 first : sFirstKeyItems)
+    {
+        for (s32 i = 0; i < POUCH_KEY_ITEM_MAX; i++)
+        {
+            if (slots[i] == first)
+            {
+                ordered[count++] = first;
+                break;
+            }
+        }
+    }
+    for (s32 i = 0; i < POUCH_KEY_ITEM_MAX; i++)
+    {
+        u16 item = slots[i];
+        bool first = false;
+        for (u16 f : sFirstKeyItems)
+            first = first || item == f;
+        if (item != 0 && !first && count < POUCH_KEY_ITEM_MAX)
+            ordered[count++] = item;
+    }
+    for (s32 i = 0; i < POUCH_KEY_ITEM_MAX; i++)
+        slots[i] = ordered[i];
+}
+
 bool keyItemsFull()
 {
     for (u16 item : spm::mario_pouch::pouchGetPtr()->keyItem)

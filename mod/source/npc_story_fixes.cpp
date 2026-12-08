@@ -1,5 +1,6 @@
 #include <common.h>
 #include <evt_cmd.h>
+#include <spm/evt_item.h>
 #include <spm/evtmgr_cmd.h>
 #include <spm/mario_pouch.h>
 #include <spm/spmario.h>
@@ -78,6 +79,42 @@ static EVT_DEFINE_USER_FUNC(ap_lesson)
     save_data::setGswByte(AP_GSW_LESSON, LESSON_DONE);
     story_progress::advanceChapter(1, value);
     return 2;
+}
+
+// ---- The Whacka (5-1, gn1_01) ----
+
+/*
+    The Whacka only appears in gn1_01 (its setup runs main.dol's script that puts him there), and each
+    hit drops a Whacka Bump, seven or eight in all before he leaves for good (GSW 22 counts them). The
+    first hit is a gift location (user, 2026-12-08): his hit script's evt_item_entry for the bump calls
+    ap_whacka_bump instead, which collects the location the first time and spawns the vanilla bump on
+    every later hit.
+*/
+// USER_FUNC(evt_item_entry, "tankobu__", 106, 0, LW(0), LW(1), LW(2), 1, 0, 0, 0) in main.dol
+#define WHACKA_BUMP_ENTRY 0x803cb5c0
+#define WHACKA_BUMP_ITEM 106
+
+// Same arguments as evt_item_entry: the first time, collects the Whacka Bump location; after that,
+// spawns the vanilla bump.
+static EVT_DEFINE_USER_FUNC(ap_whacka_bump)
+{
+    if (!spm::swdrv::swGet(AP_GSWF_GIFT(story_gifts::GIFT_WHACKA)))
+    {
+        story_gifts::collectGift(story_gifts::GIFT_WHACKA);
+        return 2;
+    }
+    return spm::evt_item::evt_item_entry(evt, isFirstCall);
+}
+
+static void patchWhacka()
+{
+    EvtScriptCode * at = reinterpret_cast<EvtScriptCode *>(WHACKA_BUMP_ENTRY);
+    // The command, the function and the item (the name before the item is a string pointer)
+    if (at[0] == EVT_CMD(11, OP_USER_FUNC) && at[1] == reinterpret_cast<s32>(spm::evt_item::evt_item_entry) &&
+        at[3] == WHACKA_BUMP_ITEM)
+        game_mode::set<s32>(&at[1], reinterpret_cast<s32>(ap_whacka_bump));
+    else
+        wii::os::OSReport("[spmap] patch skipped: Whacka Bump (script not as expected)\n");
 }
 
 // ---- 7-3's big cloud (an3_15) ----
@@ -454,6 +491,7 @@ void init()
     patchLuigiLock();
     patchClueSeller();
     patchVault();
+    patchWhacka();
     wii::os::OSReport("[spmap] joins: Watchitt and Bestovius patched\n");
 }
 

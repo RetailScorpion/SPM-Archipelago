@@ -38,6 +38,7 @@ static const struct
     {82, BY_ITS_SCENE, "Bowser rejoins"},        // 7-2, an2_04, after his fight; an Ultra Shroom Shake
     {82, BY_ITS_SCENE, "Peach rejoins"},         // 7-3, an3_06, talking to her; stands in (vanilla:
                                                  // the character back, already held here)
+    {106, BY_ITS_SCENE, "the Whacka Bump"},      // 5-1, gn1_01: the first hit on the Whacka
 };
 
 // Peach, Bowser and Luigi as items
@@ -58,7 +59,8 @@ static s32 placedItem(Gift gift)
 {
     if (offline_checks::active())
         return archipelago_item::AP_ITEM_ID;
-    u16 placed = mailbox::gMailbox.giftItems[gift];
+    u16 placed = gift < GIFT_WHACKA ? mailbox::gMailbox.giftItems[gift]
+                                    : mailbox::gMailbox.lateGiftItems[gift - GIFT_WHACKA];
     if (placed == 0)
         return sGifts[gift].vanillaItem;
     if (placed == JOIN_ITEM_OTHER_WORLD)

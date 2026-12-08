@@ -38,6 +38,7 @@ enum Option
     OPTION_DORGUY_ANSWERS,    // the Dorguys' right quiz answers in red (dorguy_answers)
     OPTION_SQUIRPS_RAPID,     // holding 2 keeps Squirps firing (squirps_shots)
     OPTION_DEATH_LINK,        // deaths are shared with the other Death Link players (death_link)
+    OPTION_BOSS_HEALTH_BARS,  // a health bar over each boss and mini-boss (boss_health_bars)
     OPTION_COUNT
 };
 
