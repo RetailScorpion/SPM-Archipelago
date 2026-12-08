@@ -20,4 +20,5 @@ With **Music shuffle** on (in the game's Options menu), your own songs can play 
 ## Known limits
 - The logic is a work in progress (`logic: wip_logic`): most checks are close to fully mapped, but tattle checks are the most likely to need something it doesn't say. Use the Return Pipe to leave rooms you can't get out of.
 - The Pit Keys, the Old Key, the Random House Key, the Helmet, ? blocks, shops and the Pit rewards are still vanilla.
+- If you have no Pixls yet, Squirps briefly disappears during the short scene in sp1_02 (4-1), and the scene looks frozen for a long time. It isn't: wait and it carries on.
 - Gecko cheat codes can't be used with the patched game.

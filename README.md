@@ -83,6 +83,7 @@ Items for other worlds show up as the Archipelago icon (grey for filler). Items 
 - Some story events still check the story's progress rather than whether you have the right item.
 - The towns don't follow the story: their story scenes are simplified.
 - Chapter 3 still takes Tippi away when you enter it; changing rooms brings her back.
+- If you have no Pixls yet, Squirps briefly disappears during the short scene in sp1_02 (4-1), and the scene looks frozen for a long time. It isn't: wait and it carries on.
 - Gecko cheat codes can't be used with the patched game.
 
 ## Helpful tools
