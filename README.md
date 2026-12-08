@@ -3,7 +3,7 @@
 An [Archipelago](https://archipelago.gg) randomizer for **Super Paper Mario** (Wii, USA revision 0).
 
 **Status:** work in progress. The logic is being mapped out by playing, so you choose how items are placed with the `logic` option:
-- **`wip_logic`** (default): the logic mapped out so far. It covers a lot of the game but isn't complete, so a seed will probably need something it doesn't say.
+- **`wip_logic`** (default): the logic mapped out so far. Most checks are close to fully mapped; tattle checks are the most likely to need something it doesn't say.
 - **`no_logic`**: only the rules the game itself enforces (chapter doors, Flopside, Chapter 8's party). Inside a chapter, items can be anywhere.
 
 Either way, the Return Pipe gets you out of rooms you can't leave. Expect rough edges, and please report what you find.
@@ -79,7 +79,7 @@ Items for other worlds show up as the Archipelago icon (grey for filler). Items 
 - **Vanilla files** play the normal game, keeping the Options settings (except the cutscene skips) and the block hints in 5-1.
 
 ## Known issues
-- The WIP logic is incomplete: a seed will probably need something it doesn't list. Please report it.
+- The WIP logic isn't finished: tattle checks are the most likely to need something it doesn't list, while the other checks are close to fully mapped. Please report what you find.
 - Some story events still check the story's progress rather than whether you have the right item.
 - The towns don't follow the story: their story scenes are simplified.
 - Chapter 3 still takes Tippi away when you enter it; changing rooms brings her back.

@@ -16,8 +16,8 @@ class Logic(Choice):
     starts open), Flopside needs Boomer, Fleep and Mario, and Chapter 8 needs its door's requirement and
     Peach, Luigi and Bowser. Inside a chapter, items can be anywhere, so you may need something you
     can't reach yet (the Return Pipe gets you out of rooms you can't leave).
-    wip_logic: the logic mapped out so far by playing. It's incomplete: a seed will probably need
-    something it doesn't say."""
+    wip_logic: the logic mapped out so far by playing. Most checks are close to fully mapped; tattle
+    checks are the most likely to need something it doesn't say."""
     display_name = "Logic"
     option_no_logic = 0
     option_wip_logic = 1

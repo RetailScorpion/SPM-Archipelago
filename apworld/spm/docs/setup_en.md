@@ -18,6 +18,6 @@ With **Music shuffle** on (in the game's Options menu), your own songs can play 
 3. When it's done, let it re-patch your game. The songs and fanfares go in when the game is patched, so re-patch after adding or removing any (the Patcher adds them too).
 
 ## Known limits
-- The logic is a work in progress (`logic: wip_logic`), so a seed will probably need something it doesn't say. Use the Return Pipe to leave rooms you can't get out of.
+- The logic is a work in progress (`logic: wip_logic`): most checks are close to fully mapped, but tattle checks are the most likely to need something it doesn't say. Use the Return Pipe to leave rooms you can't get out of.
 - The Pit Keys, the Old Key, the Random House Key, the Helmet, ? blocks, shops and the Pit rewards are still vanilla.
 - Gecko cheat codes can't be used with the patched game.
