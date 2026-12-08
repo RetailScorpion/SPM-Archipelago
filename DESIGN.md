@@ -53,9 +53,9 @@ Every feature is one file pair: `mod/source/<name>.cpp` and `mod/include/<name>.
 | `spot_flags` | Save flags for item spots that have none |
 | `pixl_joins` | Pixl join scenes as locations; removes the rooms that trap you without the Pixl |
 | `character_joins` | Peach, Bowser and Luigi joining, as locations |
-| `story_gifts` | The other story gifts (Bestovius's lesson, the Helmet, Brobot L-type) |
+| `story_gifts` | The other story gifts (Bestovius's lesson, the Helmet, Brobot L-type, the Whacka's first bump) |
 | `pure_hearts` | Pure Hearts as items and locations; the starting doors |
-| `tattle_checks` | Tatl and the tattle checks |
+| `tattle_checks` | Tatl and the tattle checks: her pointer (Fleep's motion), her flat picture in place of the model, and her call and tattle sounds |
 | `item_tattles` | Tippi on the Archipelago item says what it is and who it's for, and the client hints it |
 | `death_link` | Death Link: an Options setting per file (the YAML's `death_link` sets where a new file starts); deaths go out through the mailbox, and other players' deaths hit Mario for 999 |
 | `save_lock` | A file belongs to the first seed and slot it meets; loading it with another shows a box and goes to the game over screen |
@@ -64,6 +64,7 @@ Every feature is one file pair: `mod/source/<name>.cpp` and `mod/include/<name>.
 | `key_groups` | A chapter's keys open any lock of their kind in it |
 | `save_block` | The Save Block key item, and where a save reloads |
 | `starting_character` | Starting as Peach, Bowser or Luigi, with Mario as an item |
+| `farores_wind` | Farore's Wind: set a warp point from the key item menu, return to it for 25 coins, or dispel it |
 
 **Story and progression**
 
@@ -75,7 +76,7 @@ Every feature is one file pair: `mod/source/<name>.cpp` and `mod/include/<name>.
 | `endgame_requirements` | What Chapter 8's door and the final battle need; the throne room padlock and sign |
 | `hub_story_fixes` | Town scenes the fixed value skips: Chapter 6's end and door, the Castle Bleck door, town locks patched open |
 | `flopside_pipe` | The blue pipe to Flopside works once you have Boomer, Fleep and Mario |
-| `npc_story_fixes` | Characters and locks that followed the story value now follow items (Watchitt's bridge, the 7-2, 5-3 and 7-1 locks) |
+| `npc_story_fixes` | Characters and locks that followed the story value now follow items (Watchitt's bridge, the 7-2, 5-3 and 7-1 locks); the Whacka's first hit collects his location |
 | `flip_ability` | When Mario can flip |
 | `sammer_duels` | Fewer Sammer Guy duels: the seed picks which play |
 | `tippi_always_on` | Keeps Tippi with Mario, and her pointer working in the towns |
@@ -90,7 +91,7 @@ Every feature is one file pair: `mod/source/<name>.cpp` and `mod/include/<name>.
 |---|---|
 | `options_menu` | The pause menu and file select Options windows; the settings and their defaults |
 | `music_shuffle` | Music shuffle and Shuffle fanfares; custom songs and fanfares (the Custom Music app, `custom_music/`) join the shuffle |
-| `sound_effect_shuffle` | Shuffle sound effects and Low health beeping |
+| `sound_effect_shuffle` | Shuffle sound effects and Low health beeping; playing the sounds the patcher adds (Tatl's) |
 | `text_skip` | Hold 1 to skip text |
 | `climb_speed` | Fast climbing |
 | `elevator_skips` | Fast elevators |
@@ -124,6 +125,8 @@ Every feature is one file pair: `mod/source/<name>.cpp` and `mod/include/<name>.
 | `game_link.py` | The mailbox, from the client's side |
 | `client.py` | The Super Paper Mario Client |
 | `patcher.py` | The Super Paper Mario Patcher |
+| `sound_patch.py` | Adds Tatl's sounds to the sound archive: her MIDIs (`assets/sounds/`) played on one of the game's own sound effect instruments |
+| `custom_music/` | The Custom Music app: converting the player's songs and fanfares, and finding loop points |
 | `tracker_app.py`, `tracker_logic.py` | The map tracker and the logic it shows |
 
 ## 5. Options
@@ -147,6 +150,7 @@ The YAML options and their text are in `apworld/spm/options.py` (the template is
 | `castle_requirement` (+ `castle_chapters`, `castle_hearts`) | chapters, 7 | What opens Chapter 8's door: Pure Heart 8, chapters finished, Pure Hearts held, or always open |
 | `final_requirement` (+ `final_chapters`, `final_hearts`) | pure_hearts, 8 | What the final battle needs: Pure Heart 8, chapters finished or Pure Hearts held |
 | `save_block` | start_with | The Save Block: shuffled, start with it, or none |
+| `farores_wind` | shuffle | Farore's Wind: shuffled, start with it, or none |
 | `death_link` | false | Whether a new file starts with the Death Link setting on |
 | `trap_percentage` | 10 | Share of filler replaced by Cursya Traps |
 | `sammer_duels` | 25 | Duels per part of Sammer's Kingdom |
@@ -180,7 +184,7 @@ All in `apworld/spm/rules.py`. A rule is a list of alternatives, each a list of 
 - **Chapter 2:** Peach for the gap at the start; the Door Key for everything but itself; Boomer past his join; the House Key in 2-2; Slim to get to 2-4 (2-3's Star Block, mi3_06; added 2026-12-08; grinding the vault's million coins would also do, but isn't counted: a possible masochistic YAML option later).
 - **Chapter 3:** Mario, Luigi or Peach past 3-1's tall pipe; Boomer for Bowser's fight; a way to hurt spiked enemies; the Fort Keys; Thudley for all of 3-4 (2026-11-21; before, only for Carrie); Luigi or Thoreau for the Fort Keys in ta4_02 and ta4_10, and Carrie for the one in ta4_11 (2026-11-29).
 - **Chapter 4:** Mario's flip for some 4-1 checks; a block breaker past 4-2's wall of blocks; the Ancient Clue for Fleep and Space Food, which also need Slim, Dottie or Luigi (2026-11-16; Luigi added 2026-12-08); with `progressive_wallet`, a Progressive Wallet for Fleep, as the Ancient Clue costs more than 99 coins (2026-11-16); Door Key 26 for 4-3 and 4-4; Fleep for most of 4-3 and all of 4-4; the Dimension Keys.
-- **Chapter 5:** Peach or Luigi past the gap (all but Cooking Disk 6, which needs Dottie and Mario, 2026-11-16); Cudge past his spot; the three tablets for Cudge; Bowser and Mario for the Fire Tablet (Mario added 2026-11-16); Mario's flip for several checks; the Cave Keys; Dottie and the Card Key in 5-4; the Card Key and Thoreau or Luigi for Pure Heart 6 too (Card Key for the Floro Sprout 2026-11-27, Thoreau or Luigi 2026-11-29; once the sprout is shuffled, Pure Heart 6 needs only the sprout, and the sprout's spot needs the Card Key).
+- **Chapter 5:** Peach or Luigi past the gap (all but Cooking Disk 6 and the Whacka's first bump, which need Dottie and Mario, 2026-11-16 and 2026-12-08); Cudge past his spot; the three tablets for Cudge; Bowser and Mario for the Fire Tablet (Mario added 2026-11-16); Mario's flip for several checks; the Cave Keys; Dottie and the Card Key in 5-4; the Card Key and Thoreau or Luigi for Pure Heart 6 too (Card Key for the Floro Sprout 2026-11-27, Thoreau or Luigi 2026-11-29; once the sprout is shuffled, Pure Heart 6 needs only the sprout, and the sprout's spot needs the Card Key).
 - **Chapter 6:** a way to hurt spiked enemies; Boomer (or Fleep with `brobot_with_fleep`) for Brobot L-type and the post-game duels.
 - **Chapter 7:** Mario or Luigi past 7-1's pipe; Mario's flip for all of Luigi's room, an1_07 (2026-11-16); the Underwhere Door Keys (five locks); Carrie, Boomer or Cudge for Bowser in 7-2; Thudley, Cudge or Boomer to knock 7-3's apples down (Boomer added 2026-11-26); Peach, Luigi and Bowser for all of 7-4 (Bowser for the Blue Orb 2026-11-26, for all of 7-4 2026-11-27); the three orbs for 7-4's rainbow to an4_09 and Pure Heart 8 (the orbs' and keys' spots stay after the rainbow and the chapter's end: the Yellow Orb's door needed a mod fix, 2026-11-27); Luigi for the Frost Piranha and Gigabite tattles.
 - **Chapter 8:** the seven Castle Bleck Keys in order; Slim for 8-4. 8-3's Dimentio chase is an area of its own (`CHASE_ROUTES`, 2026-11-29): everything that reaches ls3_12, and Fleep. Inside it, some earlier chapters' checks can be picked up, chapter door or not: Slim's join (mi3_01: Mario with Peach or Luigi), the Boo Card (mi3_01: Mario with Boomer or Cudge), the Dark Boo Card (an2_02: Slim) and the Goomba Card (he1_02: Mario). The chase is a one-time event, so the mod may need a way to run it again.
@@ -201,7 +205,6 @@ Not built yet, roughly in order of interest:
 - **Fortune hints:** Merluvlee gives Archipelago hints.
 - **Bosses and Pit-only enemies** as tattle checks.
 - **Logic difficulty** (tricks, glitches, items in logic) once the intended logic is complete.
-- `death_link`.
 
 ## 8. Open questions
 

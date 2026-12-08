@@ -19,5 +19,5 @@ With **Music shuffle** on (in the game's Options menu), your own songs can play 
 
 ## Known limits
 - The logic is a work in progress (`logic: wip_logic`), so a seed will probably need something it doesn't say. Use the Return Pipe to leave rooms you can't get out of.
-- The Pit Keys, the Old Key, the Random House Key, ? blocks, shops and the Pit rewards are still vanilla.
+- The Pit Keys, the Old Key, the Random House Key, the Helmet, ? blocks, shops and the Pit rewards are still vanilla.
 - Gecko cheat codes can't be used with the patched game.

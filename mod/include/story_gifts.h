@@ -17,7 +17,7 @@
         to her): vanilla gives the character back, which characters as items made pointless
         (user, 2026-11-05). See character_joins
       - the Whacka Bump (5-1, gn1_01): the first time Mario hits the Whacka (user, 2026-12-08). His
-        later hits drop their vanilla bumps. See whacka_bump
+        later hits drop their vanilla bumps. See npc_story_fixes
 
     Each is collected once. Like the Pixl joins, each has its own save flag (AP_GSWF_GIFT) that says
     whether it has been collected, so it doesn't depend on story values. Collecting it gives whatever

@@ -262,9 +262,7 @@ static void holdFlipTimer(bool hold)
 #define TATL_WING_UPPER_ICON 414    // hinge at its bottom middle
 #define TATL_WING_LOWER_ICON 415    // stored upside down, hinge at its bottom middle (drawn flipped)
 #define TATL_BODY_ICON 416
-#define TATL_WING_UPPER_HEIGHT 68.0f
-#define TATL_WING_LOWER_HEIGHT 48.0f
-#define TATL_BODY_HEIGHT 100.0f
+#define TATL_BODY_HEIGHT 100.0f     // the body picture's height in pixels
 #define TATL_UPPER_HINGE_X 29.3f    // hinges from the glow's middle, in pixels (y up)
 #define TATL_UPPER_HINGE_Y 13.2f
 #define TATL_LOWER_HINGE_X 27.9f

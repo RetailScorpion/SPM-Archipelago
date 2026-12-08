@@ -283,14 +283,14 @@ class FinalHearts(Range):
 
 class BrobotWithFleep(Toggle):
     """Brobot L-type (Chapter 6's last fight) is in the logic with Fleep as well as Boomer. Without it,
-    the logic expects Boomer (user: hurting him without either is hard, and with only Fleep tedious)."""
+    the logic expects Boomer: hurting him without either is hard, and with only Fleep tedious."""
     display_name = "Brobot L-type with Fleep"
 
 
 class BowserWithItems(Toggle):
     """Bowser's fight in 7-2 Underwhere Road is in the logic with nothing but items (Thunder Rage, Fire
     Burst and the like, bought in the shops). Without it, the logic expects Carrie, Boomer or Cudge
-    (user: Barry only does 1 damage and Bowser has defence there, but with a strategy items can do it)."""
+    (Barry only does 1 damage and Bowser has defence there, but with a strategy items can do it)."""
     display_name = "Bowser (7-2) with Items"
 
 
